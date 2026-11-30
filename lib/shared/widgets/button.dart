@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
+import 'texture_cache.dart';
 
 /// Seamless 200×200 felt tile blended over every button's fill (below the
 /// label), and over headers and other felt patches.
@@ -585,13 +586,14 @@ class FuzzTexture extends StatelessWidget {
 /// Loads [_fuzzTexture] and hands it to [builder] once decoded (null until
 /// then), for callers that paint the felt texture themselves — e.g. via
 /// [fuzzTextPaint].
-class FuzzTextureBuilder extends StatefulWidget {
+class FuzzTextureBuilder extends StatelessWidget {
   const FuzzTextureBuilder({super.key, required this.builder});
 
   final Widget Function(BuildContext context, ui.Image? image) builder;
 
   @override
-  State<FuzzTextureBuilder> createState() => _FuzzTextureBuilderState();
+  Widget build(BuildContext context) =>
+      TextureBuilder(asset: _fuzzTexture, builder: builder);
 }
 
 /// A text foreground paint that blends [image] (from [FuzzTextureBuilder])
@@ -613,43 +615,6 @@ Paint fuzzTextPaint(ui.Image image, {double scale = kFuzzTileScale}) {
       Matrix4.diagonal3Values(scale, scale, 1).storage,
       filterQuality: FilterQuality.medium,
     );
-}
-
-class _FuzzTextureBuilderState extends State<FuzzTextureBuilder> {
-  ImageStream? _stream;
-  ImageInfo? _image;
-  late final ImageStreamListener _listener = ImageStreamListener(
-    (info, _) {
-      if (!mounted) return;
-      setState(() {
-        _image?.dispose();
-        _image = info;
-      });
-    },
-    onError: (error, _) => debugPrint('Button texture failed to load: $error'),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final stream = const AssetImage(
-      _fuzzTexture,
-    ).resolve(createLocalImageConfiguration(context));
-    if (stream.key != _stream?.key) {
-      _stream?.removeListener(_listener);
-      _stream = stream..addListener(_listener);
-    }
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _image?.image);
 }
 
 class _FuzzTexturePainter extends CustomPainter {

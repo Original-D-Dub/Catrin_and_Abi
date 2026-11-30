@@ -170,20 +170,50 @@ class AudioService {
     player.onPlayerComplete.listen((_) => _activePlayers.remove(player));
   }
 
-  // ── Asset existence cache ──────────────────────────────────────────────────
+  // ── Asset existence check ──────────────────────────────────────────────────
 
-  static final Map<String, bool> _assetCache = {};
+  /// Every audio asset key in the bundle, read once from the asset manifest
+  /// (a small index built into the app), so checking whether a sound exists
+  /// never loads the sound file itself. Null if the manifest couldn't be
+  /// read, in which case [_hasAudioAsset] falls back to trying the file.
+  static Future<Set<String>?>? _audioAssets;
+
+  static Future<Set<String>?> _loadAudioAssets() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      return manifest
+          .listAssets()
+          .where((key) => key.startsWith('assets/audio/'))
+          .toSet();
+    } catch (e) {
+      debugPrint('AudioService: asset manifest unavailable ($e)');
+      return null;
+    }
+  }
+
+  /// Answers from the fallback file check, for when the manifest is missing.
+  static final Map<String, bool> _fallbackCache = {};
 
   /// Returns true if `assets/audio/[path]` exists in the asset bundle.
-  /// Caches the result so subsequent calls are synchronous.
   static Future<bool> _hasAudioAsset(String path) async {
-    if (_assetCache.containsKey(path)) return _assetCache[path]!;
+    final key = 'assets/audio/$path';
+    final assets = await (_audioAssets ??= _loadAudioAssets());
+    if (assets != null) return assets.contains(key);
+    final cached = _fallbackCache[path];
+    if (cached != null) return cached;
     try {
-      await rootBundle.load('assets/audio/$path');
-      return _assetCache[path] = true;
+      await rootBundle.load(key);
+      return _fallbackCache[path] = true;
     } catch (_) {
-      return _assetCache[path] = false;
+      return _fallbackCache[path] = false;
     }
+  }
+
+  /// Reads the audio asset index ahead of the first sound, so even the very
+  /// first [_hasAudioAsset] check doesn't wait on it. Optional — the index
+  /// is otherwise read on first use.
+  static Future<void> warmUpAssetIndex() async {
+    await (_audioAssets ??= _loadAudioAssets());
   }
 
   // ── Locale ──────────────────────────────────────────────────────────────────

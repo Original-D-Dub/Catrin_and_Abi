@@ -277,6 +277,8 @@ class _BubbleShooterScreenState extends State<BubbleShooterScreen>
       gameId: _gameId,
       levelNumber: level,
       locale: widget.locale,
+      // The intro countdown announces the level name.
+      announceLevelName: false,
       startLevel: () {
         provider.setLevel(level);
         provider.prepareForIntro();

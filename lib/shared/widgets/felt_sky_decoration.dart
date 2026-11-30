@@ -1,8 +1,8 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:flutter/scheduler.dart';
+
+import 'texture_cache.dart';
 
 /// Blue felt sky: a seamless 512×512 felt tile repeated across the box,
 /// one tile pixel per device pixel (like [FeltGrassTexture]) so the fibres
@@ -32,30 +32,6 @@ class FeltSkyDecoration extends Decoration {
 
   @override
   int get hashCode => (FeltSkyDecoration).hashCode;
-
-  // ── Shared, app-lifetime image cache ────────────────────────────────────
-  static ui.Image? _image;
-  static ImageStream? _stream;
-  static final Set<VoidCallback> _waiting = {};
-
-  static void _ensureLoaded(ImageConfiguration configuration) {
-    if (_image != null || _stream != null) return;
-    _stream = const AssetImage(asset).resolve(configuration);
-    _stream!.addListener(ImageStreamListener(
-      (info, _) {
-        _image = info.image;
-        final callbacks = List<VoidCallback>.of(_waiting);
-        _waiting.clear();
-        // Repaint any skies that painted the plain colour meanwhile.
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          for (final cb in callbacks) {
-            cb();
-          }
-        });
-      },
-      onError: (_, _) => _stream = null, // allow a retry on next paint
-    ));
-  }
 }
 
 class _FeltSkyPainter extends BoxPainter {
@@ -69,11 +45,10 @@ class _FeltSkyPainter extends BoxPainter {
     if (size == null || size.isEmpty) return;
     final rect = offset & size;
 
-    final image = FeltSkyDecoration._image;
+    final image = TextureCache.get(FeltSkyDecoration.asset);
     if (image == null) {
       canvas.drawRect(rect, _fill);
-      if (onChanged != null) FeltSkyDecoration._waiting.add(onChanged!);
-      FeltSkyDecoration._ensureLoaded(configuration);
+      TextureCache.load(FeltSkyDecoration.asset, configuration, onChanged);
       return;
     }
 
@@ -101,7 +76,7 @@ class _FeltSkyPainter extends BoxPainter {
 
   @override
   void dispose() {
-    if (onChanged != null) FeltSkyDecoration._waiting.remove(onChanged);
+    if (onChanged != null) TextureCache.cancel(FeltSkyDecoration.asset, onChanged!);
     super.dispose();
   }
 }

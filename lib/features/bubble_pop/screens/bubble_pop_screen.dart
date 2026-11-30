@@ -264,6 +264,8 @@ class _BubblePopScreenState extends State<BubblePopScreen>
             levelNumber: level.number,
             locale: widget.locale,
             signSystem: provider.signSystem,
+            // The intro countdown announces the level name.
+            announceLevelName: false,
             startLevel: () {
               provider.setLevel(level.number);
               provider.prepareForIntro();

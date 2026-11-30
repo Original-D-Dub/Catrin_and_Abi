@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'shared/services/audio_service.dart';
 import 'shared/services/secure_auth_storage.dart';
 
 /// Entry point for the Catrin & Abi BSL Learning App.
@@ -17,6 +18,10 @@ import 'shared/services/secure_auth_storage.dart';
 /// - Accessibility considerations for Deaf users
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Read the audio asset index in the background (not awaited), so sound
+  // existence checks are ready before the first sound plays.
+  AudioService.warmUpAssetIndex();
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

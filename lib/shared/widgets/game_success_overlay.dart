@@ -415,16 +415,18 @@ class _GameSuccessOverlayState extends State<GameSuccessOverlay>
   /// Bare `general_`-prefixed clip name (see [AudioService.playSuccess]) for
   /// the spoken message that opens the overlay's audio. [successAudioNameOverride]
   /// takes priority when set; otherwise it's picked in the same priority a
-  /// personal best takes over a plain win: a new personal best speaks
+  /// personal best takes over a plain win: a score of zero speaks
+  /// `'try_again'` (in every game); a new personal best speaks
   /// `'personal_best'`; otherwise a good score (the same condition
   /// [_headingText] uses for "Well Done!") speaks `'congratulations'`; a low
-  /// score (which shows "Play Again" instead) speaks `'well_done'`.
+  /// score of 1–2 (which shows "Play Again" instead) speaks `'play_again'`.
   String _successAudioName() {
     if (widget.successAudioNameOverride != null) {
       return widget.successAudioNameOverride!;
     }
+    if (widget.score == 0) return 'try_again';
     if (_celebratePersonalBest) return 'personal_best';
-    if (widget.score != null && widget.score! < 3) return 'well_done';
+    if (widget.score != null && widget.score! < 3) return 'play_again';
     return 'congratulations';
   }
 

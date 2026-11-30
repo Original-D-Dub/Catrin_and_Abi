@@ -37,6 +37,10 @@ class LevelTransitionOverlay extends StatelessWidget {
 /// fade to black over [kLevelTransitionDuration] → run [startLevel] to swap
 /// in the gameplay content (hidden behind the now-opaque overlay) → fade
 /// back to transparent over [kLevelTransitionDuration].
+///
+/// Pass `announceLevelName: false` when the level that [startLevel] opens
+/// shows a [GameIntroCountdown] with a level number — the intro announces
+/// the level name itself, so announcing it here too would play it twice.
 mixin LevelTransitionMixin<T extends StatefulWidget> on State<T> {
   double levelTransitionOpacity = 0.0;
 
@@ -45,14 +49,17 @@ mixin LevelTransitionMixin<T extends StatefulWidget> on State<T> {
     required int levelNumber,
     String locale = 'en',
     SignSystem? signSystem,
+    bool announceLevelName = true,
     required VoidCallback startLevel,
   }) async {
-    AudioService.playLevelName(
-      gameId,
-      levelNumber,
-      locale: locale,
-      signSystem: signSystem,
-    );
+    if (announceLevelName) {
+      AudioService.playLevelName(
+        gameId,
+        levelNumber,
+        locale: locale,
+        signSystem: signSystem,
+      );
+    }
 
     await Future.delayed(kLevelTransitionDuration);
     if (!mounted) return;

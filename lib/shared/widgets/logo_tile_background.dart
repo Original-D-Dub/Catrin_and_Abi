@@ -2,7 +2,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:flutter/scheduler.dart';
+
+import 'texture_cache.dart';
 
 import '../../core/constants/app_colors.dart';
 
@@ -85,30 +86,6 @@ class LogoTileDecoration extends Decoration {
 
   @override
   int get hashCode => Object.hash(color, lineOpacity, compactLogosAcross);
-
-  // ── Shared, app-lifetime image cache ────────────────────────────────────
-  static ui.Image? _image;
-  static ImageStream? _stream;
-  static final Set<VoidCallback> _waiting = {};
-
-  static void _ensureLoaded(ImageConfiguration configuration) {
-    if (_image != null || _stream != null) return;
-    _stream = const AssetImage(asset).resolve(configuration);
-    _stream!.addListener(ImageStreamListener(
-      (info, _) {
-        _image = info.image;
-        final callbacks = List<VoidCallback>.of(_waiting);
-        _waiting.clear();
-        // Repaint any decorations that painted the plain colour meanwhile.
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          for (final cb in callbacks) {
-            cb();
-          }
-        });
-      },
-      onError: (_, _) => _stream = null, // allow a retry on next paint
-    ));
-  }
 }
 
 class _LogoTilePainter extends BoxPainter {
@@ -124,10 +101,9 @@ class _LogoTilePainter extends BoxPainter {
 
     canvas.drawRect(rect, Paint()..color = _decoration.color);
 
-    final image = LogoTileDecoration._image;
+    final image = TextureCache.get(LogoTileDecoration.asset);
     if (image == null) {
-      if (onChanged != null) LogoTileDecoration._waiting.add(onChanged!);
-      LogoTileDecoration._ensureLoaded(configuration);
+      TextureCache.load(LogoTileDecoration.asset, configuration, onChanged);
       return;
     }
 
@@ -176,7 +152,7 @@ class _LogoTilePainter extends BoxPainter {
 
   @override
   void dispose() {
-    if (onChanged != null) LogoTileDecoration._waiting.remove(onChanged);
+    if (onChanged != null) TextureCache.cancel(LogoTileDecoration.asset, onChanged!);
     super.dispose();
   }
 }

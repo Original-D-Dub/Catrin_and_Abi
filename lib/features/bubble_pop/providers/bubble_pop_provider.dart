@@ -304,9 +304,15 @@ class BubblePopProvider extends ChangeNotifier {
   final SignSystem _signSystem;
   SignSystem get signSystem => _signSystem;
 
-  /// Multiplier on every bubble's movement: ages 1–3 play at half speed,
-  /// ages 3–5 at three-quarter speed.
+  /// Age-group multiplier on every bubble's movement: ages 1–3 at half
+  /// speed, ages 3–5 at three-quarter speed, everyone else at full speed.
+  /// Champion Mode plays at these speeds; normal play is 10% slower (see
+  /// [_moveScale]).
   final double _speedScale;
+
+  /// Movement multiplier this frame: [_speedScale] in Champion Mode, and
+  /// 10% slower than that in normal play.
+  double get _moveScale => _championMode ? _speedScale : _speedScale * 0.9;
 
   /// Levels available for the current sign system.
   List<GameLevel> get levels => GameLevels.forSignSystem(_signSystem);
@@ -892,11 +898,13 @@ class BubblePopProvider extends ChangeNotifier {
 
   /// Updates bubble positions and removes off-screen bubbles.
   void _updateBubbles() {
+    final moveScale = _moveScale;
+
     // Update positions
     for (final bubble in _bubbles) {
       if (!bubble.isPopped) {
-        bubble.x += bubble.speedX * _speedScale;
-        bubble.y += bubble.speedY * _speedScale;
+        bubble.x += bubble.speedX * moveScale;
+        bubble.y += bubble.speedY * moveScale;
 
         // Bounce off horizontal edges
         if (bubble.x < 0.05 || bubble.x > 0.95) {
@@ -909,8 +917,8 @@ class BubblePopProvider extends ChangeNotifier {
     _bubbles.removeWhere((b) => b.y < -0.2 || b.isPopped);
 
     for (final label in _multiplierLabels) {
-      label.x = (label.x + label.speedX * _speedScale).clamp(0.05, 0.95);
-      label.y += label.speedY * _speedScale;
+      label.x = (label.x + label.speedX * moveScale).clamp(0.05, 0.95);
+      label.y += label.speedY * moveScale;
       label.ageMs += 16;
     }
     _multiplierLabels.removeWhere((l) => l.isFinished || l.y < -0.2);

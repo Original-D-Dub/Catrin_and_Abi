@@ -119,7 +119,12 @@ class _LevelCompleteModalState extends State<LevelCompleteModal>
   @override
   void initState() {
     super.initState();
-    AudioService.playSuccess('bubble_shooter', locale: widget.locale);
+    // A score of zero gets "Try again" rather than "Well done".
+    if (widget.score == 0) {
+      AudioService.playTryAgain(locale: widget.locale);
+    } else {
+      AudioService.playSuccess('bubble_shooter', locale: widget.locale);
+    }
     if (_openChest != null) {
       _chestTimer = Timer(LevelCompleteModal.chestDelay, () {
         if (!mounted) return;

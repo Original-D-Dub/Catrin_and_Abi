@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'texture_cache.dart';
+
 /// Seamless 256×256 paper tile, repeated at its native size (1 image pixel
 /// = 1 logical pixel) so the grain looks the same on every screen size.
 const String _paperTexture = 'assets/backgrounds/paper-texture-tile.png';
@@ -41,7 +43,7 @@ double _currentPaperOpacity() {
 /// strips) — wherever this widget sits and even outside its own bounds,
 /// with the tiling anchored to the screen's top-left. Place it where
 /// nothing between it and the screen edges clips its painting.
-class PaperTextureOverlay extends StatefulWidget {
+class PaperTextureOverlay extends StatelessWidget {
   const PaperTextureOverlay({
     super.key,
     this.textureOffset,
@@ -68,76 +70,36 @@ class PaperTextureOverlay extends StatefulWidget {
   final Offset? textureOffset;
 
   @override
-  State<PaperTextureOverlay> createState() => _PaperTextureOverlayState();
-}
-
-class _PaperTextureOverlayState extends State<PaperTextureOverlay> {
-  ImageStream? _stream;
-  ImageInfo? _image;
-  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
-    if (!mounted) return;
-    setState(() {
-      _image?.dispose();
-      _image = info;
-    });
-  }, onError: (error, _) => debugPrint('Paper texture failed to load: $error'));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(PaperTextureOverlay oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.asset != widget.asset) _resolve();
-  }
-
-  void _resolve() {
-    final stream = AssetImage(
-      widget.asset,
-    ).resolve(createLocalImageConfiguration(context));
-    if (stream.key != _stream?.key) {
-      _stream?.removeListener(_listener);
-      _stream = stream..addListener(_listener);
-    }
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final image = _image?.image;
-    if (image == null) return const SizedBox.shrink();
-    if (widget.coverScreen) {
-      // The full screen size from the view itself, unaffected by any
-      // SafeArea or padding this widget sits inside.
-      final view = View.of(context);
-      MediaQuery.sizeOf(context); // Rebuild on rotation / resize.
-      return IgnorePointer(
-        child: _ScreenTexture(
-          image: image,
-          blendMode: widget.blendMode,
-          screenSize: view.physicalSize / view.devicePixelRatio,
-        ),
-      );
-    }
-    return IgnorePointer(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _PaperTexturePainter(
-          image,
-          widget.textureOffset,
-          widget.opacity,
-          widget.blendMode,
-        ),
-      ),
+    return TextureBuilder(
+      asset: asset,
+      builder: (context, image) {
+        if (image == null) return const SizedBox.shrink();
+        if (coverScreen) {
+          // The full screen size from the view itself, unaffected by any
+          // SafeArea or padding this widget sits inside.
+          final view = View.of(context);
+          MediaQuery.sizeOf(context); // Rebuild on rotation / resize.
+          return IgnorePointer(
+            child: _ScreenTexture(
+              image: image,
+              blendMode: blendMode,
+              screenSize: view.physicalSize / view.devicePixelRatio,
+            ),
+          );
+        }
+        return IgnorePointer(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _PaperTexturePainter(
+              image,
+              textureOffset,
+              opacity,
+              blendMode,
+            ),
+          ),
+        );
+      },
     );
   }
 }
