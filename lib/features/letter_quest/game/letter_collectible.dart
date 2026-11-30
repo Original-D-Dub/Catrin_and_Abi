@@ -211,7 +211,7 @@ class LetterCollectible extends PositionComponent
 
     // Sound effect
     try {
-      FlameAudio.play('letter_quest/collect_wrong.wav');
+      FlameAudio.play('letter_quest/collect_wrong.mp3');
     } catch (e) {
       // Audio may fail silently — game continues
     }

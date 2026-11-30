@@ -83,15 +83,13 @@ flutter:
     - assets/backgrounds/
 
     # Home screen game tile images
-    - assets/images/button fuzz.png
+    - assets/images/button-fuzz-tile.png
     - assets/images/champion-rosette.png
     - assets/images/home_screen/
     - assets/images/counting_game/
     - assets/images/counting_game/balloons/
     - assets/images/counting_game/candles/
     - assets/images/counting_game/hats/
-    - assets/images/counting_game/strawberries/
-    - assets/images/counting_game/oranges/
     - assets/images/counting_game/sandwiches/
 
     # Rive animation assets
@@ -150,6 +148,9 @@ flutter:
     # Letter Quest RPG game audio
     - assets/audio/letter_quest/
 
+    # Card match card-turn sounds
+    - assets/audio/card_match/
+
     # Bubble Pop game audio
     - assets/audio/bubble_pop/
 
@@ -166,6 +167,16 @@ flutter:
     - assets/audio/zoo/
     - assets/audio/till/
 
+    # Bubble Shooter cannon shot
+    - assets/audio/bubble_shoot/
+    # Shared SFX (treasure chest opening)
+    - assets/audio/general/
+    # BSL Maths wrong-answer SFX
+    - assets/audio/bsl_maths/
+    # Number Race crowd cheer
+    - assets/audio/number_racer/
+    # Letter Bingo SFX (correct letter, completion, friend jingles)
+    - assets/audio/bingo/
     # Letter Bingo reward-animal name audio
     - assets/audio/bingo/animals/
 

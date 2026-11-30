@@ -20,6 +20,7 @@ import '../widgets/coin_burst.dart';
 import '../widgets/coin_counter.dart';
 import '../widgets/conveyor_belt.dart';
 import '../widgets/factory_background.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 enum _ItemPhase { arriving, waiting, correct, leaving }
 
@@ -307,14 +308,7 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
         onBack: () => Navigator.of(context).pop(),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(
-              'assets/backgrounds/felt-background.jpg',
-            ),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: LevelSelectScreen(
             subtitle: localizer('bsl_number_builder.subtitle'),

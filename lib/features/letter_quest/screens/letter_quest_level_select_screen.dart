@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../shared/services/audio_service.dart';
 import '../../../shared/widgets/game_app_bar.dart';
 import '../../../shared/widgets/level_select_screen.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Level selection screen for the Letter Quest game.
 ///
@@ -75,13 +76,7 @@ class _LetterQuestLevelSelectScreenState
         onBack: () => Navigator.of(context).pop(),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(
-                'assets/backgrounds/felt-background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: _loaded
               ? _buildLevelSelect(context, localizer)

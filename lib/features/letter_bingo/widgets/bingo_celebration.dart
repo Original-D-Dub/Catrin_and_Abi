@@ -880,10 +880,6 @@ class _BingoText extends StatelessWidget {
   /// neighbouring letters closer exactly as it would within one word.
   static const _letterSpacing = _letterSize * -0.18;
 
-  /// Felt texture scale, matching the grain on the [AnimalCard] name strip
-  /// (the 600px-wide texture covering the 220px card).
-  static const _feltScale = AnimalCard.cardWidth / 600;
-
   @override
   Widget build(BuildContext context) {
     // Strokes and fills are separate rows, stacked strokes-first, so one
@@ -917,7 +913,7 @@ class _BingoText extends StatelessWidget {
             FuzzTextureBuilder(
               builder: (context, image) {
                 if (image == null) return const SizedBox.shrink();
-                final paint = fuzzTextPaint(image, scale: _feltScale);
+                final paint = fuzzTextPaint(image);
                 return _buildRow(
                   (i) => AppTheme.celebration.copyWith(
                     fontSize: _letterSize,

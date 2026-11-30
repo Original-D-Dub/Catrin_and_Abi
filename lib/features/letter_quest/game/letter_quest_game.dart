@@ -64,10 +64,10 @@ class LetterQuestGame extends BaseLetterQuestGame {
     // Pre-cache audio files
     try {
       await FlameAudio.audioCache.loadAll([
-        'letter_quest/collect_correct.wav',
-        'letter_quest/collect_wrong.wav',
-        'letter_quest/word_complete.wav',
-        'letter_quest/game_complete.wav',
+        'letter_quest/collect_correct.mp3',
+        'letter_quest/collect_wrong.mp3',
+        'letter_quest/word_complete.mp3',
+        'letter_quest/game_complete.mp3',
       ]);
     } catch (e) {
       // Audio loading may fail on some platforms — game continues without sound
@@ -134,7 +134,7 @@ class LetterQuestGame extends BaseLetterQuestGame {
   void _handleWordComplete() {
     // Play word complete sound
     try {
-      FlameAudio.play('letter_quest/word_complete.wav');
+      FlameAudio.play('letter_quest/word_complete.mp3');
     } catch (e) {
       // Continue without sound
     }
@@ -156,7 +156,7 @@ class LetterQuestGame extends BaseLetterQuestGame {
   void _handleVictory() {
     // Play game complete fanfare
     try {
-      FlameAudio.play('letter_quest/game_complete.wav');
+      FlameAudio.play('letter_quest/game_complete.mp3');
     } catch (e) {
       // Continue without sound
     }

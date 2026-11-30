@@ -52,19 +52,24 @@ const String splitFivesNameB = 'dark_yellow';
 
 /// The two dot colours used in one game session.
 class DotColourPair {
-  final Color colorA;
-  final Color colorB;
+  /// Dot colours for group A and group B (the same colour on one-group
+  /// dot levels). Left out on one-group picture levels, whose pictures
+  /// come in mixed colours.
+  final Color? colorA;
+  final Color? colorB;
 
   /// Translation key for the level select display name.
   final String name;
 
   /// Colour name suffixes used to build `counting_game.colour.<name>`
-  /// translation keys (e.g. 'orange', 'pink').
-  final String nameA;
-  final String nameB;
+  /// translation keys (e.g. 'orange', 'pink'), and to pick each group's
+  /// picture on two-colour picture levels. Left out alongside
+  /// [colorA]/[colorB].
+  final String? nameA;
+  final String? nameB;
 
-  /// The questions asked for each round, in order. Levels with a single
-  /// colour only ask [QuestionType.total]; two-colour levels ask all three.
+  /// The questions asked for each round, in order. One-group levels only
+  /// ask [QuestionType.total]; two-group levels ask all three.
   final List<QuestionType> questionOrder;
 
   /// When true, dots are laid out in fixed dice-pip patterns (see
@@ -98,16 +103,16 @@ class DotColourPair {
   final bool showAnswerNumerals;
 
   /// When true, each round shows pictures of a [CountingObject] (balloons,
-  /// candles, hats, strawberries, oranges or sandwiches) instead of dots — the Random tab's
+  /// candles, hats or sandwiches) instead of dots — the Random tab's
   /// levels. See [CountingRound.objectA].
   final bool usePictures;
 
   const DotColourPair({
-    required this.colorA,
-    required this.colorB,
+    this.colorA,
+    this.colorB,
     required this.name,
-    required this.nameA,
-    required this.nameB,
+    this.nameA,
+    this.nameB,
     this.questionOrder = const [
       QuestionType.colourA,
       QuestionType.colourB,
@@ -121,8 +126,12 @@ class DotColourPair {
     this.usePictures = false,
   });
 
-  /// True when this level shows dots in a single colour only.
-  bool get singleColour => colorA == colorB;
+  /// True when each round is a single group to count — it only asks the
+  /// total. The teen grid also only asks the total, but shows two groups.
+  bool get singleGroup =>
+      questionOrder.length == 1 &&
+      questionOrder.single == QuestionType.total &&
+      !isTeenGrid;
 
   /// True when this level colours each group by its own count value (via
   /// [numberColours]) instead of using the fixed [colorA]/[colorB] pair —
@@ -204,40 +213,24 @@ const List<DotColourPair> countingColourPairs = [
   ),
   // Levels 7-13: the Random tab's picture levels (shown as Random 1-7).
   DotColourPair(
-    colorA: Color(0xFFFF6F00),
-    colorB: Color(0xFFFF6F00),
     name: 'counting_game.level7.name',
     usePictures: true,
-    nameA: 'orange',
-    nameB: 'orange',
     questionOrder: [QuestionType.total],
   ),
   DotColourPair(
-    colorA: Color(0xFFFDD835),
-    colorB: Color(0xFFFDD835),
     name: 'counting_game.level8.name',
     usePictures: true,
-    nameA: 'yellow',
-    nameB: 'yellow',
     questionOrder: [QuestionType.total],
   ),
   DotColourPair(
-    colorA: Color(0xFF43A047),
-    colorB: Color(0xFF43A047),
     name: 'counting_game.level9.name',
     usePictures: true,
-    nameA: 'green',
-    nameB: 'green',
     questionOrder: [QuestionType.total],
   ),
   // Level 10: timed duplicate of level 9 — how many right in 1 minute.
   DotColourPair(
-    colorA: Color(0xFF43A047),
-    colorB: Color(0xFF43A047),
     name: 'counting_game.level10.name',
     usePictures: true,
-    nameA: 'green',
-    nameB: 'green',
     questionOrder: [QuestionType.total],
     isTimed: true,
   ),
@@ -315,13 +308,18 @@ const List<DotColourPair> countingColourPairs = [
 // ── Picture objects ───────────────────────────────────────────────────────────
 
 /// The things the Random levels count instead of dots. Each has a
-/// folder of pictures under `assets/images/counting_game/`; balloons and
-/// hats also come in named colours, for the two-colour levels' "How many
-/// pink hats?" questions.
+/// folder of pictures under `assets/images/counting_game/`; hats also
+/// come in named colours, for the two-colour levels' "How many pink hats?"
+/// questions.
 enum CountingObject {
   balloons(
-    images: ['balloon-blue.png', 'balloon-pale.png', 'balloon-red.png'],
-    byColour: {'blue': 'balloon-blue.png', 'red': 'balloon-red.png'},
+    images: [
+      'balloon-blue.png',
+      'balloon-green.png',
+      'balloon-pale.png',
+      'balloon-red.png',
+      'balloon-yellow.png',
+    ],
   ),
   candles(
     images: [
@@ -366,8 +364,6 @@ enum CountingObject {
       'purple': 'hat-purple.png',
     },
   ),
-  strawberries(images: ['strawberry-1.png', 'strawberry-2.png']),
-  oranges(images: ['orange.png']),
   sandwiches(images: ['sandwich.png']);
 
   /// File names in this object's folder.
@@ -652,8 +648,8 @@ enum CountingGameState { playing, won, timeUp }
 ///   [DotColourPair.isTimed] levels, which keep generating rounds for
 ///   [timedLevelDurationSeconds] instead of stopping at a fixed count.
 /// - Each round asks the questions in [DotColourPair.questionOrder]:
-///   single-colour levels ask just "total"; two-colour levels ask
-///   colour A → colour B → total.
+///   one-group levels ask just "total"; two-group levels ask
+///   group A → group B → total.
 /// - 3 BSL number buttons per question; wrong taps are greyed out/disabled.
 /// - Correct answer awards 1 point and advances to the next question.
 /// - The game is won once every round's questions have been answered, or
@@ -835,6 +831,11 @@ class CountingGameProvider extends ChangeNotifier {
 
   int _levelIndex = 0;
   int get levelNumber => _levelIndex + 1;
+
+  /// Whether the current level is on the Random tab ([randomTabLevels]).
+  /// Everything else — the Patterns tab and Champion Mode's renditions of
+  /// levels 1-4 — counts as a pattern level.
+  bool get isRandomLevel => randomTabLevels.contains(levelNumber);
   DotColourPair get colours => countingColourPairs[_levelIndex];
 
   late List<CountingRound> _rounds;
@@ -1060,7 +1061,7 @@ class CountingGameProvider extends ChangeNotifier {
     final CountingObject objectA;
     final CountingObject objectB;
     final List<String> images;
-    if (!colours.singleColour && !colours.usesNumberColours) {
+    if (!colours.singleGroup && !colours.usesNumberColours) {
       objectA = objectB = pick(
         CountingObject.values.where(
           (o) =>
@@ -1070,9 +1071,9 @@ class CountingGameProvider extends ChangeNotifier {
       );
       images = [
         for (var i = 0; i < round.countA; i++)
-          objectA.imageInColour(colours.nameA),
+          objectA.imageInColour(colours.nameA!),
         for (var i = 0; i < round.countB; i++)
-          objectA.imageInColour(colours.nameB),
+          objectA.imageInColour(colours.nameB!),
       ];
     } else {
       objectA = pick(CountingObject.values);
@@ -1157,7 +1158,7 @@ class CountingGameProvider extends ChangeNotifier {
       }
     }
 
-    if (colours.singleColour) {
+    if (colours.singleGroup) {
       while (true) {
         final count = _random.nextInt(maxTotal) + 1;
 

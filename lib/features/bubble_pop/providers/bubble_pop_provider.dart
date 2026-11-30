@@ -668,11 +668,26 @@ class BubblePopProvider extends ChangeNotifier {
 
   /// Spawns initial bubbles at game start, spread across the full play area
   /// so they don't all enter together as a single visible wave.
+  ///
+  /// The first target letter appears exactly once, at a random point in the
+  /// spawn order and within the visible part of the play area so the player
+  /// can find it straight away. Every other initial bubble is a uniformly
+  /// random letter other than the target (the duplicate cap and
+  /// three-in-a-row rule still apply). Weighted spawning only takes over
+  /// for replacement bubbles once the game is running.
   void _spawnInitialBubbles() {
     _lastSpawnedLetter = '';
     _sameLetterSpawnRun = 0;
+    final targetIndex = _random.nextInt(_targetBubbleCount);
     for (int i = 0; i < _targetBubbleCount; i++) {
-      _spawnBubble(spreadAcrossScreen: true);
+      if (i == targetIndex) {
+        _spawnBubble(
+          forcedLetter: _targetLetter,
+          startY: 0.2 + _random.nextDouble() * 0.6,
+        );
+      } else {
+        _spawnBubble(spreadAcrossScreen: true, initialFill: true);
+      }
     }
     _spawnCooldownMs = 0;
   }
@@ -688,10 +703,16 @@ class BubblePopProvider extends ChangeNotifier {
   String _lastSpawnedLetter = '';
   int _sameLetterSpawnRun = 0;
 
+  /// Counter for unique bubble ids. A timestamp-based id could collide when
+  /// several bubbles spawn in the same millisecond (e.g. the initial fill),
+  /// making a tap pop the wrong bubble.
+  int _nextBubbleId = 0;
+
   /// Spawns a new bubble with random properties.
   ///
-  /// The letter is chosen by [_pickWeightedLetter], which favours the
-  /// current target and the queued [_upcomingTargets].
+  /// The letter is chosen by [_pickWeightedLetter], which gives the current
+  /// target a fixed chance on every level and also favours the queued
+  /// [_upcomingTargets].
   ///
   /// Letters already at [_maxDuplicateLetters] copies on screen are excluded
   /// from selection so the same letter doesn't keep piling up, and a letter
@@ -701,8 +722,22 @@ class BubblePopProvider extends ChangeNotifier {
   /// [spreadAcrossScreen] distributes the bubble's starting height across the
   /// whole play area (used for initial fill); otherwise it enters from just
   /// below the bottom edge, as new bubbles do mid-game.
-  void _spawnBubble({bool spreadAcrossScreen = false}) {
-    final letters = _currentLevel.letters;
+  ///
+  /// [forcedLetter] skips selection and uses that letter; [startY] overrides
+  /// the starting height. [initialFill] picks uniformly at random from
+  /// letters other than the current target instead of using the weighted
+  /// spawn chances (see [_spawnInitialBubbles]).
+  void _spawnBubble({
+    bool spreadAcrossScreen = false,
+    bool initialFill = false,
+    String? forcedLetter,
+    double? startY,
+  }) {
+    var letters = _currentLevel.letters;
+    if (initialFill) {
+      final nonTarget = letters.where((l) => l != _targetLetter).toList();
+      if (nonTarget.isNotEmpty) letters = nonTarget;
+    }
     final color = bubbleColors[_random.nextInt(bubbleColors.length)];
 
     // Count on-screen copies of each letter so we can avoid over-spawning
@@ -729,7 +764,10 @@ class BubblePopProvider extends ChangeNotifier {
       if (withoutRepeat.isNotEmpty) eligibleLetters = withoutRepeat;
     }
 
-    final letter = _pickWeightedLetter(eligibleLetters);
+    final letter = forcedLetter ??
+        (initialFill
+            ? eligibleLetters[_random.nextInt(eligibleLetters.length)]
+            : _pickWeightedLetter(eligibleLetters));
 
     if (letter == _lastSpawnedLetter) {
       _sameLetterSpawnRun++;
@@ -739,12 +777,13 @@ class BubblePopProvider extends ChangeNotifier {
     }
 
     final bubble = Bubble(
-      id: '${DateTime.now().millisecondsSinceEpoch}_${_random.nextInt(10000)}',
+      id: 'bubble_${_nextBubbleId++}',
       letter: letter,
       x: _random.nextDouble() * 0.8 + 0.1, // 10% to 90% of width
-      y: spreadAcrossScreen
-          ? _random.nextDouble() * 1.3 // spread across the full play area
-          : 1.0 + _random.nextDouble() * 0.3, // Start below screen
+      y: startY ??
+          (spreadAcrossScreen
+              ? _random.nextDouble() * 1.3 // spread across the full play area
+              : 1.0 + _random.nextDouble() * 0.3), // Start below screen
       speedX: (_random.nextDouble() - 0.5) * 0.007, // Slight horizontal drift
       speedY: -0.003 - _random.nextDouble() * 0.004, // Float upward
       color: color,
@@ -753,69 +792,60 @@ class BubblePopProvider extends ChangeNotifier {
     _bubbles.add(bubble);
   }
 
-  /// First level that uses the queue-based spawn chances below; earlier
-  /// levels use [_levelTargetWeight] instead.
-  static const int _queueWeightingFromLevel = 4;
+  /// Spawn chance (%) for the current target letter. This is the same on
+  /// every level, so the letter the player is looking for turns up just as
+  /// often with 5 letters in play as with the full alphabet.
+  static const double _targetSpawnChance = 25;
 
-  /// Whether the queue-based spawn chances below apply to the current level.
-  bool get _usesQueueWeighting =>
-      _currentLevel.number >= _queueWeightingFromLevel;
-
-  /// On levels without queue weighting, how many times as likely the target
-  /// letter is to spawn as each other letter.
-  double get _levelTargetWeight {
-    switch (_currentLevel.number) {
-      case 3:
-        return 2.625; // Base 1.5x + 75%
-      default:
-        return 1.5; // Base weight for levels 1-2
-    }
-  }
-
-  /// Spawn chance (%) for the current target letter, then for each queued
-  /// target in [_upcomingTargets] order. Applies only when
-  /// [_usesQueueWeighting] is true.
-  static const double _targetSpawnChance = 15;
-  static const List<double> _upcomingSpawnChances = [10, 7, 5, 3];
+  /// Spawn chance (%) for each queued target in [_upcomingTargets] order,
+  /// so the next letters to be called are often already floating on screen
+  /// by the time they're called. Also level-independent.
+  static const List<double> _upcomingSpawnChances = [12, 8, 5, 3];
 
   /// Picks a letter from [eligibleLetters] for a new bubble.
   ///
-  /// Without queue weighting, every letter has weight 1 except the current
-  /// target, which has [_levelTargetWeight].
-  ///
-  /// From level [_queueWeightingFromLevel] onward, the current target gets [_targetSpawnChance]% and each queued target
+  /// The current target gets [_targetSpawnChance]% and each queued target
   /// gets its [_upcomingSpawnChances] slot (a letter in several slots gets
-  /// the sum). The remaining chance is split evenly across the other
-  /// letters. Ineligible letters are dropped and the remaining weights
-  /// renormalised, so the chances are exact only when every letter is
-  /// eligible and at least one non-queued letter exists.
+  /// the sum; a queued letter equal to the current target adds nothing, so
+  /// the target's chance stays fixed). Every other letter in the level
+  /// shares the remaining chance equally.
+  ///
+  /// On small levels the target and queue can cover every letter, leaving
+  /// no "other" letters; the queued slots are then scaled up to fill the
+  /// remainder, so the target's chance is still exactly
+  /// [_targetSpawnChance]%.
+  ///
+  /// Ineligible letters (screen saturation / three-in-a-row rule) are
+  /// dropped and the remaining weights renormalised.
   String _pickWeightedLetter(List<String> eligibleLetters) {
     final weights = <String, double>{};
-    void addWeight(String letter, double chance) {
-      if (letter.isEmpty) return;
-      weights[letter] = (weights[letter] ?? 0) + chance;
+    if (_targetLetter.isNotEmpty) weights[_targetLetter] = _targetSpawnChance;
+
+    final queued = <String, double>{};
+    for (
+      int i = 0;
+      i < _upcomingTargets.length && i < _upcomingSpawnChances.length;
+      i++
+    ) {
+      final l = _upcomingTargets[i];
+      if (l == _targetLetter) continue;
+      queued[l] = (queued[l] ?? 0) + _upcomingSpawnChances[i];
     }
 
-    if (!_usesQueueWeighting) {
-      for (final l in _currentLevel.letters) {
-        weights[l] = 1;
-      }
-      if (_targetLetter.isNotEmpty) {
-        weights[_targetLetter] = _levelTargetWeight;
-      }
-    } else {
-      addWeight(_targetLetter, _targetSpawnChance);
-      for (int i = 0;
-          i < _upcomingTargets.length && i < _upcomingSpawnChances.length;
-          i++) {
-        addWeight(_upcomingTargets[i], _upcomingSpawnChances[i]);
-      }
+    final remainingAfterTarget = 100 - (weights[_targetLetter] ?? 0);
+    final queuedTotal = queued.values.fold<double>(0, (sum, w) => sum + w);
+    final otherLetters = _currentLevel.letters
+        .where((l) => l != _targetLetter && !queued.containsKey(l))
+        .toList();
 
-      final reserved = weights.values.fold<double>(0, (sum, w) => sum + w);
-      final otherLetters =
-          _currentLevel.letters.where((l) => !weights.containsKey(l)).toList();
+    if (otherLetters.isEmpty && queuedTotal > 0) {
+      final scale = remainingAfterTarget / queuedTotal;
+      queued.forEach((l, w) => weights[l] = w * scale);
+    } else {
+      weights.addAll(queued);
       if (otherLetters.isNotEmpty) {
-        final share = (100 - reserved) / otherLetters.length;
+        final share =
+            (remainingAfterTarget - queuedTotal) / otherLetters.length;
         for (final l in otherLetters) {
           weights[l] = share;
         }
@@ -910,11 +940,6 @@ class BubblePopProvider extends ChangeNotifier {
     bubble.isPopped = true;
     _lastPoppedBubbleId = bubbleId;
 
-    // Immediately spawn a replacement so the screen doesn't feel emptied
-    // out while this one fades away; the passive cooldown-based spawn in
-    // _updateBubbles still handles bubbles that float off the top.
-    _spawnBubble();
-
     // Track for easter egg
     _tappedSequence += bubble.letter;
     _checkEasterEgg();
@@ -927,6 +952,13 @@ class BubblePopProvider extends ChangeNotifier {
       _score++;
     }
     if (isCorrect) _selectNewTarget();
+
+    // Immediately spawn a replacement so the screen doesn't feel emptied
+    // out while this one fades away; the passive cooldown-based spawn in
+    // _updateBubbles still handles bubbles that float off the top. Done
+    // after any target change so the replacement is weighted towards the
+    // new target and queue rather than the letter just found.
+    _spawnBubble();
 
     notifyListeners();
     return isCorrect;

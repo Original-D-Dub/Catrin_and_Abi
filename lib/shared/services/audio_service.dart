@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' show Random;
 
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
@@ -63,14 +64,77 @@ class AudioService {
 
   // ── Shared defaults (reuse existing counting_game assets) ─────────────────
 
-  static const String defaultCorrectSfx = 'counting_game/correct.wav';
-  static const String defaultWrongSfx = 'counting_game/wrong.wav';
+  static const String defaultCorrectSfx = 'counting_game/correct.mp3';
+
+  /// Played when a level is picked on the shared level map / level select
+  /// screens, unless the game passes its own.
+  static const String defaultLevelSelectSfx = 'general/level-select.mp3';
+
+  /// Plays the treasure-chest opening SFX (every game's level-map chest and
+  /// Bubble Shooter's level-complete chest), with the success haptic.
+  /// Respects [sfxEnabled].
+  static void playOpenChest() {
+    hapticSuccess();
+    playSfxAndWait('general/open-chest.mp3').ignore();
+  }
+
+  /// How long voice clips are held back after the level-select SFX, so the
+  /// level name / intro that a level tap triggers doesn't talk over it.
+  static const Duration levelSelectVoiceDelay = Duration(milliseconds: 600);
+
+  /// When the level-select SFX last started (null if never).
+  static DateTime? _levelSelectAt;
+
+  /// Bumped by [stopAll], so a voice clip still waiting out
+  /// [levelSelectVoiceDelay] is dropped if audio was stopped meanwhile.
+  static int _stopGeneration = 0;
+
+  /// What's left of [levelSelectVoiceDelay] right now — zero unless the
+  /// level-select SFX started less than 600ms ago. Lets callers that time
+  /// follow-up steps from a voice clip's start allow for the hold-back.
+  static Duration get pendingLevelSelectDelay {
+    final at = _levelSelectAt;
+    if (at == null) return Duration.zero;
+    final remaining = levelSelectVoiceDelay - DateTime.now().difference(at);
+    return remaining > Duration.zero ? remaining : Duration.zero;
+  }
+
+  /// Starts a voice clip (intro, level name, instruction) for [path], first
+  /// waiting out [pendingLevelSelectDelay]. Returns null — playing nothing —
+  /// if [stopAll] ran during that wait.
+  static Future<AudioPlayer?> _startVoice(String path) async {
+    final wait = pendingLevelSelectDelay;
+    if (wait > Duration.zero) {
+      final gen = _stopGeneration;
+      await Future.delayed(wait);
+      if (gen != _stopGeneration) return null;
+    }
+    return _startPlayer(path);
+  }
+
+  /// Plays the level-select SFX ([path], or [defaultLevelSelectSfx]) on its
+  /// own player, so a following speech or SFX clip doesn't cut it off.
+  /// Respects [sfxEnabled].
+  static void playLevelSelect([String? path]) {
+    if (sfxEnabled) _levelSelectAt = DateTime.now();
+    playSfxAndWait(
+      path ?? defaultLevelSelectSfx,
+      timeout: const Duration(seconds: 2),
+    ).ignore();
+  }
+  static const String defaultWrongSfx = 'counting_game/wrong.mp3';
 
   // ── Per-game configuration ─────────────────────────────────────────────────
   // Keys must match GameIds constants in game_stats_service.dart.
   // Only games with custom SFX paths need an entry here.
 
   static final Map<String, GameAudioConfig> _configs = {
+    'bsl_maths': GameAudioConfig(
+      wrongSfx: 'bsl_maths/bsl-maths-wrong.mp3',
+    ),
+    'number_line_game': GameAudioConfig(
+      correctSfx: 'number_line/make10-correct.mp3',
+    ),
     'bubble_pop': GameAudioConfig(
       correctSfx: 'bubble_pop/pop_correct.mp3',
       wrongSfx: 'bubble_pop/pop.mp3',
@@ -79,14 +143,18 @@ class AudioService {
       correctSfx: 'bubble_pop/pop_correct.mp3',
       wrongSfx: 'bubble_pop/pop.mp3',
     ),
+    'card_matching': GameAudioConfig(
+      correctSfx: 'card_match/card-match-correct.mp3',
+      wrongSfx: 'card_match/card-match-wrong.mp3',
+    ),
     'counting_game': GameAudioConfig(
-      correctSfx: 'counting_game/correct.wav',
-      wrongSfx: 'counting_game/wrong.wav',
+      correctSfx: 'counting_game/correct.mp3',
+      wrongSfx: 'counting_game/wrong.mp3',
     ),
     'letter_quest': GameAudioConfig(
-      correctSfx: 'letter_quest/collect_correct.wav',
-      wrongSfx: 'letter_quest/collect_wrong.wav',
-      successSfx: 'letter_quest/game_complete.wav',
+      correctSfx: 'letter_quest/collect_correct.mp3',
+      wrongSfx: 'letter_quest/collect_wrong.mp3',
+      successSfx: 'letter_quest/game_complete.mp3',
     ),
     'word_whirl': GameAudioConfig(
       introMp3: 'speech files/word_whirl_instructions.mp3',
@@ -164,8 +232,8 @@ class AudioService {
         : _derivedIntroPath(gameId, locale);
     if (await _hasAudioAsset(mp3)) {
       try {
-        final player = await FlameAudio.play(mp3);
-        _trackPlayer(player);
+        final player = await _startVoice(mp3);
+        if (player != null) _trackPlayer(player);
       } catch (e) {
         debugPrint('AudioService: intro MP3 playback error ($mp3): $e');
       }
@@ -198,8 +266,8 @@ class AudioService {
     for (final path in candidates) {
       if (await _hasAudioAsset(path)) {
         try {
-          final player = await FlameAudio.play(path);
-          _trackPlayer(player);
+          final player = await _startVoice(path);
+          if (player != null) _trackPlayer(player);
         } catch (e) {
           debugPrint('AudioService: level-name MP3 playback error ($path): $e');
         }
@@ -224,8 +292,8 @@ class AudioService {
     final path = '${_speechDir(locale)}/${gameId}_$name.mp3';
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
-        _trackPlayer(player);
+        final player = await _startVoice(path);
+        if (player != null) _trackPlayer(player);
         return player;
       } catch (e) {
         debugPrint('AudioService: instruction clip playback error ($path): $e');
@@ -270,7 +338,7 @@ class AudioService {
     await _awaitCompletion(player, const Duration(seconds: 10));
   }
 
-  /// Plays the zoo's camera shutter click (`assets/audio/zoo/camera_shutter.wav`).
+  /// Plays the zoo's camera shutter click (`assets/audio/zoo/camera_shutter.mp3`).
   ///
   /// Awaits playback (capped at [_shutterTimeout], comfortably longer than
   /// the ~0.4s clip) so callers can play it before a correct/wrong SFX
@@ -279,10 +347,10 @@ class AudioService {
 
   static Future<void> playCameraShutter() async {
     if (!sfxEnabled) return;
-    const path = 'zoo/camera_shutter.wav';
+    const path = 'zoo/camera_shutter.mp3';
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, _shutterTimeout);
       } catch (e) {
@@ -311,10 +379,12 @@ class AudioService {
   /// Returns a future that resolves once the SFX finishes playing, so
   /// callers can await it before triggering follow-up UI (e.g. a success
   /// overlay) — fire-and-forget callers may simply ignore the result.
-  static Future<void> playWrong(String gameId) {
+  ///
+  /// [sfx] overrides the game's configured sound for this call (e.g. the
+  /// counting game's separate Random / Patterns wrong sounds).
+  static Future<void> playWrong(String gameId, {String? sfx}) {
     _haptic(_HapticType.wrong);
-    final sfx = _configs[gameId]?.wrongSfx ?? defaultWrongSfx;
-    return _playSfx(sfx);
+    return _playSfx(sfx ?? _configs[gameId]?.wrongSfx ?? defaultWrongSfx);
   }
 
   /// Plays the success overlay sound for [gameId] and triggers a triple-impact haptic.
@@ -364,9 +434,11 @@ class AudioService {
         : _derivedIntroPath(gameId, locale);
     if (await _hasAudioAsset(mp3)) {
       try {
-        final player = await FlameAudio.play(mp3);
-        _trackPlayer(player);
-        await _awaitCompletion(player, const Duration(seconds: 30));
+        final player = await _startVoice(mp3);
+        if (player != null) {
+          _trackPlayer(player);
+          await _awaitCompletion(player, const Duration(seconds: 30));
+        }
       } catch (e) {
         debugPrint('AudioService: intro MP3 playback error ($mp3): $e');
       }
@@ -461,7 +533,7 @@ class AudioService {
     if (paths.isEmpty) return;
     try {
       for (var i = 0; i < paths.length; i++) {
-        final player = await FlameAudio.play(paths[i]);
+        final player = await _startPlayer(paths[i]);
         _trackPlayer(player);
         if (i == paths.length - 1) {
           await _awaitCompletion(player, const Duration(seconds: 30));
@@ -491,7 +563,7 @@ class AudioService {
     final path = _localizeSpeechPath(mp3Path, locale);
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, const Duration(seconds: 30));
       } catch (e) {
@@ -516,7 +588,7 @@ class AudioService {
         '${_speechDir(locale)}/${_alphabetDir(locale)}/${letter.toLowerCase()}.mp3';
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, const Duration(seconds: 30));
       } catch (e) {
@@ -533,7 +605,7 @@ class AudioService {
     final path = 'bingo/animals/${letter.toLowerCase()}.mp3';
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, const Duration(seconds: 30));
       } catch (e) {
@@ -578,12 +650,55 @@ class AudioService {
   static Future<void> playMp3(String path) async {
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, const Duration(seconds: 30));
       } catch (e) {
         debugPrint('AudioService: playMp3 error ($path): $e');
       }
+    }
+  }
+
+  /// Plays the SFX at [path] (relative to `assets/audio/`) on its own player
+  /// and waits for it to finish, capped at [timeout] — keep [timeout] just
+  /// above the clip's length, since on Android completion is never reported
+  /// and the wait always runs to [timeout] (see [_awaitCompletion]).
+  /// Respects [sfxEnabled]; silent if the file is unavailable.
+  static Future<void> playSfxAndWait(
+    String path, {
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    if (!sfxEnabled || !await _hasAudioAsset(path)) return;
+    try {
+      final player = await _startPlayer(path);
+      _trackPlayer(player);
+      await _awaitCompletion(player, timeout);
+    } catch (e) {
+      debugPrint('AudioService: playSfxAndWait error ($path): $e');
+    }
+  }
+
+  static const List<String> _cardFlipSfx = [
+    'card_match/card-turn1.mp3',
+    'card_match/card-turn2.mp3',
+    'card_match/card-turn3.mp3',
+  ];
+  static final Random _random = Random();
+
+  /// Plays one of the card-turn sounds in `assets/audio/card_match/`, chosen
+  /// at random, for a card being turned face up in the card match game.
+  ///
+  /// Respects [sfxEnabled], but plays on its own player rather than the
+  /// shared SFX channel so the correct/wrong sound that follows the second
+  /// flip doesn't cut it off (and vice versa).
+  static Future<void> playCardFlip() async {
+    if (!sfxEnabled) return;
+    final path = _cardFlipSfx[_random.nextInt(_cardFlipSfx.length)];
+    try {
+      final player = await _startPlayer(path);
+      _trackPlayer(player);
+    } catch (e) {
+      debugPrint('AudioService: playCardFlip error ($path): $e');
     }
   }
 
@@ -595,7 +710,7 @@ class AudioService {
     final path = '${_speechDir(locale)}/general_${name.toLowerCase()}.mp3';
     if (await _hasAudioAsset(path)) {
       try {
-        final player = await FlameAudio.play(path);
+        final player = await _startPlayer(path);
         _trackPlayer(player);
         await _awaitCompletion(player, const Duration(seconds: 30));
       } catch (e) {
@@ -614,6 +729,7 @@ class AudioService {
   ///
   /// Call this whenever the player leaves a game (back arrow, hardware back button).
   static Future<void> stopAll() async {
+    _stopGeneration++;
     for (final player in List.of(_activePlayers)) {
       try {
         await player.stop();
@@ -631,12 +747,25 @@ class AudioService {
   static String _derivedIntroPath(String gameId, String locale) =>
       '${_speechDir(locale)}/${gameId.replaceAll('.', '_')}_intro.mp3';
 
+  /// Starts a one-shot player for [path] (relative to `assets/audio/`).
+  ///
+  /// On Android this uses `MediaPlayer` ([FlameAudio.playLongAudio]) rather
+  /// than `FlameAudio.play()`'s low-latency `SoundPool` mode. The
+  /// audioplayers_android SoundPool player has a race: when one player of a
+  /// file is released (e.g. a newer SFX stopping it) while another player
+  /// of the same file is still loading, the newer player's "prepared" event
+  /// is never sent and `play()` throws a `TimeoutException` after 30 s —
+  /// seen with rapid card flips and repeated wrong-answer sounds. SoundPool
+  /// also never reports completion, which MediaPlayer does.
+  static Future<AudioPlayer> _startPlayer(String path) =>
+      !kIsWeb && Platform.isAndroid
+          ? FlameAudio.playLongAudio(path)
+          : FlameAudio.play(path);
+
   /// Waits for [player] to finish, capped at [timeout].
   ///
-  /// On Android, `FlameAudio.play()` uses `PlayerMode.lowLatency`
-  /// (`SoundPool`), whose `onPlayerComplete` event is never emitted by the
-  /// platform plugin — so awaiting it directly would hang until [timeout]
-  /// on every call. Reaching [timeout] there is therefore expected, not an
+  /// The cap guards against a completion event that never arrives (older
+  /// low-latency players never sent one on Android); reaching it isn't an
   /// error, so it resolves silently instead of throwing.
   static Future<void> _awaitCompletion(AudioPlayer player, Duration timeout) =>
       // `.map<void>` forces a genuinely void-typed stream: onPlayerComplete
@@ -662,7 +791,7 @@ class AudioService {
     _sfxPlayer = null;
 
     try {
-      final player = await FlameAudio.play(path);
+      final player = await _startPlayer(path);
       if (myGeneration != _sfxGeneration) {
         // A newer tap arrived before this sound could start — discard it.
         player.stop().catchError((_) {});

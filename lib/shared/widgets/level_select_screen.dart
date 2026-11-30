@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../services/audio_service.dart';
 import 'button.dart';
 import 'champion_rosette.dart';
 import 'paper_texture_overlay.dart';
@@ -237,6 +238,10 @@ class LevelSelectScreen extends StatelessWidget {
 
   static const double kFixedColumnMaxWidth = 300;
 
+  /// SFX (relative to `assets/audio/`) played when a level is tapped.
+  /// Null uses [AudioService.defaultLevelSelectSfx].
+  final String? levelSelectSfx;
+
   const LevelSelectScreen({
     super.key,
     this.subtitle,
@@ -248,6 +253,7 @@ class LevelSelectScreen extends StatelessWidget {
     this.locale = 'en',
     this.tabletLandscapeColumns,
     this.fixedColumns,
+    this.levelSelectSfx,
   });
 
   @override
@@ -420,7 +426,12 @@ class LevelSelectScreen extends StatelessWidget {
     final radius = BorderRadius.circular(AppSizes.borderRadiusMedium);
     final textureOffset = _textureOffsetFor(levels.indexOf(item));
     return ElevatedButton(
-      onPressed: item.isLocked ? null : item.onTap,
+      onPressed: item.isLocked || item.onTap == null
+          ? null
+          : () {
+              AudioService.playLevelSelect(levelSelectSfx);
+              item.onTap!();
+            },
       style: ElevatedButton.styleFrom(
         // The gradient fill is painted in backgroundBuilder instead.
         backgroundColor: Colors.transparent,

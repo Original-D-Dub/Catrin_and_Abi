@@ -19,6 +19,7 @@ import '../widgets/bsl_number_display.dart';
 import '../../../shared/widgets/champion_rosette.dart';
 import '../widgets/champion_mode_explainer.dart';
 import '../widgets/champion_mode_unlocked_banner.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the BSL Maths addition game.
 ///
@@ -100,12 +101,7 @@ class _BslMathsScreenState extends State<BslMathsScreen> {
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage('assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -134,9 +130,12 @@ class _BslMathsScreenState extends State<BslMathsScreen> {
                     child: GameSuccessOverlay(
                       gameId: 'bsl_maths',
                       locale: widget.locale,
+                      preSuccessSfx: 'number_line/make10-complete.mp3',
+                      preSuccessSfxTimeout:
+                          const Duration(milliseconds: 4500),
                       scoreStyle: SuccessScoreStyle.youScored,
                       score: provider.score,
-                      imageAsset: 'assets/success/Star-glowing.png',
+                      trophyAnimation: true,
                       showPersonalBest: true,
                       isNewPersonalBest:
                           provider.lastResult?.isNewPersonalBest ?? false,
@@ -151,9 +150,12 @@ class _BslMathsScreenState extends State<BslMathsScreen> {
                     child: GameSuccessOverlay(
                       gameId: 'bsl_maths',
                       locale: widget.locale,
+                      preSuccessSfx: 'number_line/make10-complete.mp3',
+                      preSuccessSfxTimeout:
+                          const Duration(milliseconds: 4500),
                       scoreStyle: SuccessScoreStyle.got10Correct,
                       showPersonalBest: false,
-                      imageAsset: 'assets/success/Star-glowing.png',
+                      trophyAnimation: true,
                       onPlayAgain: () => provider.startGame(),
                       onNextLevel:
                           provider.currentLevel.number <

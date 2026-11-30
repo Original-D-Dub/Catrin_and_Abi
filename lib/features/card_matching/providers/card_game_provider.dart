@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/constants/game_constants.dart';
 import '../../../core/constants/game_filters.dart';
+import '../../../shared/services/audio_service.dart';
 import '../../../shared/services/game_instructions_service.dart';
 import '../../../shared/services/game_stats_service.dart';
 import '../../../shared/widgets/choose_character_grid.dart';
@@ -378,6 +379,7 @@ class CardGameProvider extends ChangeNotifier {
 
     // Flip the card
     _cards[cardIndex].isFlipped = true;
+    AudioService.playCardFlip();
     notifyListeners();
 
     // Handle selection

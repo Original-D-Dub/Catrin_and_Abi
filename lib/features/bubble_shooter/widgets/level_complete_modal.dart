@@ -78,6 +78,9 @@ class _LevelCompleteModalState extends State<LevelCompleteModal>
       ConfettiController(duration: const Duration(milliseconds: 500)),
   ];
   Timer? _timer;
+
+  /// Whether the confetti sound has started (with the first burst).
+  bool _confettiSoundPlayed = false;
   int _next = 0;
 
   late final AnimationController _pop = AnimationController(
@@ -127,6 +130,16 @@ class _LevelCompleteModalState extends State<LevelCompleteModal>
     // A burst every 0.45s from a random launch point, until Next.
     _timer = Timer.periodic(const Duration(milliseconds: 450), (_) {
       if (!mounted || MediaQuery.of(context).disableAnimations) return;
+      // The confetti sound starts with the first burst and runs under the
+      // ones that follow — on its own player, so the spoken "Well done"
+      // plays over it rather than cutting it off.
+      if (!_confettiSoundPlayed) {
+        _confettiSoundPlayed = true;
+        AudioService.playSfxAndWait(
+          'bubble_shoot/confetti.mp3',
+          timeout: const Duration(seconds: 6),
+        ).ignore();
+      }
       _fireworks[_next].play();
       _next =
           (_next + 1 + _random.nextInt(_fireworks.length - 1)) %
@@ -162,7 +175,7 @@ class _LevelCompleteModalState extends State<LevelCompleteModal>
       _card = card;
       _phase = _Phase.card;
     });
-    AudioService.playCorrect('bubble_shooter');
+    AudioService.playOpenChest();
     if (!MediaQuery.of(context).disableAnimations) {
       for (final f in _fireworks) {
         f.play();

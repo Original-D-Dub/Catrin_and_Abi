@@ -59,7 +59,7 @@ class LearnSignSystemTile extends StatelessWidget {
               width: 2,
             ),
             image: const DecorationImage(
-              image: AssetImage('assets/backgrounds/yellow_ brick_path.png'),
+              image: AssetImage('assets/backgrounds/yellow_brick_path.jpg'),
               fit: BoxFit.cover,
             ),
           ),

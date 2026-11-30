@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import '../../../shared/services/audio_service.dart';
 import '../../../shared/services/game_instructions_service.dart';
 import '../../../shared/widgets/game_app_bar.dart';
 import '../../../shared/widgets/game_header_bar.dart';
+import '../../../shared/widgets/paper_texture_overlay.dart';
 import '../../../shared/widgets/torn_paper_panel.dart';
 import '../../../shared/widgets/game_intro_countdown.dart';
 import '../../../shared/widgets/game_success_overlay.dart';
@@ -27,6 +29,9 @@ import '../widgets/big_number_card.dart';
 import '../widgets/level_intro.dart';
 import '../widgets/race_grandstand.dart';
 import '../widgets/running_track.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
+import '../../bsl_maths/widgets/bsl_number_display.dart';
+import '../../../shared/widgets/felt_sky_decoration.dart';
 
 /// Main screen for Number Race.
 ///
@@ -96,6 +101,12 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
   /// move the player on.
   void _onRaceFinished(int level) {
     if (!mounted) return;
+    // Crowd cheer for every finish, whatever place — it plays under the
+    // success overlay's spoken message.
+    unawaited(AudioService.playSfxAndWait(
+      'number_racer/number-racer-crowd.mp3',
+      timeout: const Duration(milliseconds: 4700),
+    ));
     if (!_placedToPass(context.read<NumberRaceProvider>())) return;
     _progressService.markInstructionsSeen(_passedId(level));
     setState(() {
@@ -161,19 +172,23 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
     }
     setState(() => _openedChests = {..._openedChests, level});
     _progressService.markInstructionsSeen(_chestId(level));
-    AudioService.playCorrect('number_race');
+    AudioService.playOpenChest();
     await showBigNumberWon(context, number: number, localizer: localizer);
   }
 
   /// Plays the "Number Race" title clip, then — once it has finished — a
-  /// 1.5 second pause before the "choose your character" instruction. Either
+  /// 1 second pause and the crowd cheer before the "choose your character"
+  /// instruction. Either
   /// clip is interrupted early if the player taps a character card first
   /// (see [_chooseCharacter]); once a character's been chosen, the
   /// "choose your character" clip is skipped entirely rather than starting
   /// (or resuming) after the interruption.
   Future<void> _playCharacterSelectIntro() async {
     final provider = context.read<NumberRaceProvider>();
-    bool characterChosen() => !mounted || provider.playerCharacter != null;
+    bool characterChosen() =>
+        !mounted ||
+        _pendingCharacter != null ||
+        provider.playerCharacter != null;
     await AudioService.playInstructionClipAndWait(
       'number_race',
       'title',
@@ -183,6 +198,13 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
     if (characterChosen()) return;
     await Future.delayed(const Duration(milliseconds: 1000));
     if (characterChosen()) return;
+    // Crowd cheer leading into the instruction. A character tap calls
+    // stopAll(), which cuts this short too.
+    await AudioService.playSfxAndWait(
+      'number_racer/number-racer-crowd.mp3',
+      timeout: const Duration(milliseconds: 4700),
+    );
+    if (characterChosen()) return;
     await AudioService.playInstructionClipAndWait(
       'number_race',
       'choose_character',
@@ -191,17 +213,33 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
     );
   }
 
+  /// The racer just tapped on the select screen, shown with a blue tint
+  /// while the select sound plays, before moving on to the level map.
+  RaceCharacter? _pendingCharacter;
+
+  /// How long the tapped racer's tint shows before the level map appears.
+  static const _selectTintDuration = Duration(milliseconds: 800);
+
   Future<void> _chooseCharacter(
     NumberRaceProvider provider,
     RaceCharacter character,
   ) async {
-    // Record the choice first so the intro sequence sees it immediately —
-    // including a clip that's still loading, which stopAll() can't reach —
-    // then interrupt whatever intro clip is playing and announce the
-    // chosen character.
-    provider.selectCharacter(character);
-    _loadProgress();
+    if (_pendingCharacter != null) return; // ignore taps while tinted
+    // Record the pending choice first so the intro sequence sees it
+    // immediately — including a clip that's still loading, which
+    // stopAll() can't reach — then interrupt whatever intro clip is
+    // playing, tint the tapped racer and play the select sound.
+    setState(() => _pendingCharacter = character);
     await AudioService.stopAll();
+    unawaited(AudioService.playSfxAndWait(
+      'number_racer/number-racer-select.mp3',
+      timeout: const Duration(milliseconds: 1300),
+    ));
+    await Future.delayed(_selectTintDuration);
+    if (!mounted) return;
+    provider.selectCharacter(character);
+    setState(() => _pendingCharacter = null);
+    _loadProgress();
     AudioService.playInstructionClip(
       'number_race',
       'character_${character.name}',
@@ -270,14 +308,7 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
             // meadow.
             decoration: provider.showLevelMap || provider.showCharacterSelect
                 ? const BoxDecoration(color: _meadowGreen)
-                : const BoxDecoration(
-                    image: DecorationImage(
-                      image: AssetImage(
-                        'assets/backgrounds/felt-background.jpg',
-                      ),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                : const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -497,14 +528,7 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
                       padding: EdgeInsets.only(
                         top: safe.top + AppSizes.paddingMedium,
                       ),
-                      decoration: const BoxDecoration(
-                        image: DecorationImage(
-                          image: AssetImage(
-                            'assets/games/bubble_shooter/background/sky_felt.jpg',
-                          ),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                      decoration: const FeltSkyDecoration(),
                       child: RaceGrandstand(
                         message: localizer('number_race.choose_character'),
                       ),
@@ -536,6 +560,7 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
                           _CharacterCard(
                             character: character,
                             label: localizer(character.nameKey),
+                            selected: _pendingCharacter == character,
                             onTap: () => _chooseCharacter(provider, character),
                           ),
                           const SizedBox(height: AppSizes.spacingMedium),
@@ -593,11 +618,10 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
   /// the three racers standing among them. The gaps either side of the
   /// chest levels (5, 9, 13) are kept clear of racers so they don't crowd
   /// the chests.
-  static const _sceneryDir = 'assets/games/bubble_shooter/background';
   static final Map<int, MapScenery> _sceneryByGap = {
-    1: const MapScenery('$_sceneryDir/tree_small.png', 0.24, aspectRatio: 0.95),
+    1: MapScenery.smallTree,
     2: MapScenery(RaceCharacter.gary.assetPath, 0.2, aspectRatio: 1.2),
-    3: const MapScenery('$_sceneryDir/daffodils.png', 0.22, aspectRatio: 0.71),
+    3: MapScenery.daffodils,
     // Level with level 7, just right of the middle of the screen.
     5: MapScenery(
       RaceCharacter.pero.assetPath,
@@ -606,15 +630,11 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
       nearLevel: 7,
       towardCentre: 1.3,
     ),
-    6: const MapScenery('$_sceneryDir/tree_large.png', 0.3, aspectRatio: 1.05),
-    7: const MapScenery('$_sceneryDir/daffodils.png', 0.22, aspectRatio: 0.71),
+    6: MapScenery.largeTree,
+    7: MapScenery.daffodils,
     9: MapScenery(RaceCharacter.jamjam.assetPath, 0.2, aspectRatio: 1.18),
-    10: const MapScenery(
-      '$_sceneryDir/tree_small.png',
-      0.24,
-      aspectRatio: 0.95,
-    ),
-    11: const MapScenery('$_sceneryDir/daffodils.png', 0.22, aspectRatio: 0.71),
+    10: MapScenery.smallTree,
+    11: MapScenery.daffodils,
   };
 
   static MapScenery? _mapScenery(int gap) => _sceneryByGap[gap];
@@ -664,6 +684,7 @@ class _NumberRaceScreenState extends State<NumberRaceScreen> {
           child: _QuestionBox(
             question: localizer('number_race.question'),
             count: provider.currentDotCount,
+            textureIndex: provider.questionNumber,
           ),
         ),
 
@@ -710,10 +731,14 @@ class _CharacterCard extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// Just tapped: the tile's background takes a blue tint.
+  final bool selected;
+
   const _CharacterCard({
     required this.character,
     required this.label,
     required this.onTap,
+    this.selected = false,
   });
 
   static const double _borderWidth = 3;
@@ -749,11 +774,17 @@ class _CharacterCard extends StatelessWidget {
     final imageScale = isGary ? 1.15 : 1.0;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         width: double.infinity,
         padding: EdgeInsets.all(padding),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
+          color: selected
+              ? Color.alphaBlend(
+                  AppColors.catrinBlue.withValues(alpha: 0.35),
+                  Colors.white,
+                )
+              : Colors.white.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(AppSizes.borderRadiusLarge),
           border: Border.all(color: AppColors.catrinBlue, width: _borderWidth),
           boxShadow: [
@@ -815,17 +846,36 @@ class _QuestionBox extends StatelessWidget {
   /// Dots to show (1-10); anything else shows an empty row.
   final int count;
 
-  const _QuestionBox({required this.question, required this.count});
+  /// Picks this box's patch of paper texture, so each question shows a
+  /// different one.
+  final int textureIndex;
+
+  const _QuestionBox({
+    required this.question,
+    required this.count,
+    this.textureIndex = 0,
+  });
+
+  /// Golden-ratio steps across the texture image, so consecutive
+  /// [textureIndex] values land on well-separated patches.
+  static Offset _textureOffset(int index) {
+    const phi = 0.6180339887;
+    const phi2 = 0.7548776662;
+    return Offset((0.31 + index * phi) % 1.0, (0.57 + index * phi2) % 1.0);
+  }
 
   /// Side of each square die face. The pattern helpers put neighbouring
   /// pips about 0.28 of a face apart.
-  static const double _cell = 104.0;
+  static const double _cell = 120.0;
 
   /// Space between the two die faces of a 6-10 pattern, with the dividing
   /// line down its middle.
   static const double _gap = _cell * 0.3;
 
-  static const double _dotSize = 24.0;
+  static const double _dotSize = 28.0;
+
+  /// Paper texture opacity for this box, on the paper and over the dots.
+  static const double _textureOpacity = 0.4;
 
   /// The two die faces side by side that make up counts 6-10.
   static const Map<int, List<int>> _splits = {
@@ -838,9 +888,14 @@ class _QuestionBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Solid white paper with torn left and right edges, matching the
+    // Textured white paper with torn left and right edges, matching the
     // counting game's question box.
     return TornPaperPanel(
+      texture: PaperTextureOverlay(
+        textureOffset: _textureOffset(textureIndex),
+        blendMode: BlendMode.srcATop,
+        opacity: _textureOpacity,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(AppSizes.spacingSmall),
@@ -887,14 +942,16 @@ class _QuestionBox extends StatelessWidget {
           pip + Offset(rowLeft + i * (cell + _gap), top),
     ];
 
+    final divider = faces.length == 2
+        ? Rect.fromLTWH(rowLeft + cell + _gap / 2 - 1, top, 2, _cell - 2 * top)
+        : null;
+
     return Stack(
       children: [
-        if (faces.length == 2)
-          Positioned(
-            left: rowLeft + cell + _gap / 2 - 1,
-            top: top,
-            bottom: top,
-            child: Container(width: 2, color: Colors.black26),
+        if (divider != null)
+          Positioned.fromRect(
+            rect: divider,
+            child: const ColoredBox(color: Colors.black26),
           ),
         for (final pos in positions)
           Positioned(
@@ -909,9 +966,47 @@ class _QuestionBox extends StatelessWidget {
               ),
             ),
           ),
+        // Paper texture multiplied over the dots (and divider), clipped to
+        // them, so they look painted onto the paper rather than stuck on.
+        Positioned.fill(
+          child: ClipPath(
+            clipper: _DotsClipper(positions, _dotSize / 2, divider),
+            child: PaperTextureOverlay(
+              textureOffset: _textureOffset(textureIndex),
+              blendMode: BlendMode.multiply,
+              opacity: _textureOpacity,
+            ),
+          ),
+        ),
       ],
     );
   }
+}
+
+/// Clips to the question box's dots (circles of [radius] at [centres]) and
+/// the optional [divider] between two die faces.
+class _DotsClipper extends CustomClipper<Path> {
+  const _DotsClipper(this.centres, this.radius, this.divider);
+
+  final List<Offset> centres;
+  final double radius;
+  final Rect? divider;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    for (final c in centres) {
+      path.addOval(Rect.fromCircle(center: c, radius: radius));
+    }
+    if (divider != null) path.addRect(divider!);
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_DotsClipper old) =>
+      old.radius != radius ||
+      old.divider != divider ||
+      !listEquals(old.centres, centres);
 }
 
 // ── Race track ───────────────────────────────────────────────────────────
@@ -1146,17 +1241,10 @@ class _BslAnswerButton extends StatelessWidget {
   static const double _signHeight = 72;
 
   /// The BSL sign for [n] from the PNG sign art in assets/bsl_numbers_png.
-  /// The two-handed "10" is composed from its left and right hand images.
+  /// The two-handed "10" is drawn by [BslTenSign].
   static Widget _bslSign(int n) {
     if (n == 10) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(AssetPaths.bslNumber10LeftPng, height: _signHeight),
-          const SizedBox(width: 4),
-          Image.asset(AssetPaths.bslNumber10RightPng, height: _signHeight),
-        ],
-      );
+      return BslTenSign(height: _signHeight, spacing: 4);
     }
     return Image.asset(AssetPaths.bslNumberPng(n), height: _signHeight);
   }

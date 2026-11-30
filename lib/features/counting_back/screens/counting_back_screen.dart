@@ -13,6 +13,7 @@ import '../../../shared/widgets/game_success_overlay.dart';
 import '../../../shared/widgets/level_select_screen.dart';
 import '../../bsl_maths/widgets/bsl_number_display.dart';
 import '../providers/counting_back_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 class CountingBackScreen extends StatefulWidget {
   final String locale;
@@ -138,13 +139,7 @@ class _CountingBackScreenState extends State<CountingBackScreen>
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(
-                    'assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(

@@ -311,7 +311,7 @@ class _BubbleShooterScreenState extends State<BubbleShooterScreen>
           localizer: localizer);
       return;
     }
-    AudioService.playCorrect(_gameId);
+    AudioService.playOpenChest();
     await showChestCardDialog(context,
         card: card,
         heading: localizer('bubble_shooter.chest_won'),

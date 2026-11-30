@@ -569,22 +569,28 @@ class _LearnBslTrailScreenState extends State<LearnBslTrailScreen>
             ),
             for (var i = startIndex; i < endIndex; i++)
               Positioned(
-                left: leftOf(i),
+                // Placed at the lockup slot's centre and shifted left by
+                // half its own width, so the card's visual centre always
+                // lands under its anchor point above whatever its width.
+                // No width is imposed: a long level name's pill grows to
+                // fit its text (spilling evenly either side of the slot)
+                // instead of being clipped — capped only at the full trail
+                // width. FractionalTranslation also shifts hit-testing, so
+                // the whole card stays tappable.
+                left: leftOf(i) + lockupWidth / 2,
                 top: topOf(i),
-                // Fixed to lockupWidth and centered so the card's visual
-                // centre always lands under its anchor point above — the
-                // card's own intrinsic width (thumbnail vs. name pill)
-                // would otherwise drift from lockupWidth and throw off the
-                // path.
-                width: lockupWidth,
-                child: Center(
-                  child: _trailCard(
-                    context,
-                    trail,
-                    localizer,
-                    bslTrail[i],
-                    i + 1,
-                    nameFontSize,
+                child: FractionalTranslation(
+                  translation: const Offset(-0.5, 0),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxWidth),
+                    child: _trailCard(
+                      context,
+                      trail,
+                      localizer,
+                      bslTrail[i],
+                      i + 1,
+                      nameFontSize,
+                    ),
                   ),
                 ),
               ),
@@ -964,19 +970,32 @@ class _TrailSection extends StatelessWidget {
 class _VideoPlaceholder extends StatelessWidget {
   const _VideoPlaceholder();
 
+  /// Widest the video gets (border included); on wider cards it sits
+  /// centred, keeping its 16:9 shape.
+  static const double maxWidth = 560;
+
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.headerBackground,
-          borderRadius: BorderRadius.circular(AppSizes.borderRadiusMedium),
-          border: Border.all(color: AppColors.headerBorderDark, width: 2),
-        ),
-        child: const Center(
-          child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 56),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppColors.headerBackground,
+              borderRadius: BorderRadius.circular(AppSizes.borderRadiusMedium),
+              border: Border.all(color: AppColors.headerBorderDark, width: 2),
+            ),
+            child: const Center(
+              child: Icon(
+                Icons.play_circle_fill,
+                color: Colors.white70,
+                size: 56,
+              ),
+            ),
+          ),
         ),
       ),
     );

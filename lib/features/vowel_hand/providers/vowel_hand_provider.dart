@@ -294,6 +294,38 @@ class VowelHandProvider extends ChangeNotifier {
   /// Words fetched from Supabase for levels 3 (CCVC) and 4 (CVCC)
   List<String> _remoteWords = [];
 
+  // -------------------------
+  // Bonus words (BSL CCVC & CVCC levels)
+  // -------------------------
+
+  /// For the BSL CCVC/CVCC levels: each word's alternative spellings with a
+  /// different vowel (from `words.alt_words`), e.g. 'band' → bend, bind,
+  /// bond. Empty for every other level.
+  Map<String, List<String>> _altWordsByWord = {};
+
+  /// Alternative-spelling words found this game, in the order found. Each
+  /// scores one bonus point, once per game.
+  final List<String> _bonusWords = [];
+  List<String> get bonusWords => List.unmodifiable(_bonusWords);
+
+  /// Bonus points this game — one per word in [bonusWords].
+  int get bonusScore => _bonusWords.length;
+
+  /// Whether this level shows the bonus pot: the BSL CCVC and CVCC levels,
+  /// whose English words have alternative spellings in `words.alt_words`.
+  /// (IAC's CCVC slot uses Welsh words, and ages 1–3 Level 8 uses the local
+  /// picture words, so neither has alternatives.)
+  bool get showsBonusPot =>
+      _signSystem == SignSystem.bsl &&
+      (_selectedLevel == VowelHandLevel.ccvc ||
+          _selectedLevel == VowelHandLevel.cvcc) &&
+      !isPictureWordLevel;
+
+  /// Called with the word when the player taps a vowel that spells one of
+  /// the current word's alternatives, so the screen can float it into the
+  /// bonus pot.
+  void Function(String word)? onBonusWord;
+
   /// Timer for reverting wrong answer display
   Timer? _wrongAnswerTimer;
 
@@ -420,6 +452,7 @@ class VowelHandProvider extends ChangeNotifier {
     _guessedVowel = null;
     _isGuessCorrect = null;
     _lastResult = null;
+    _bonusWords.clear();
 
     if (_selectedLevel.isVowelMatch) {
       _startVowels();
@@ -430,6 +463,7 @@ class VowelHandProvider extends ChangeNotifier {
     } else {
       _totalRounds = _toddlerWordRoundsForLevel;
       _remoteWords = [];
+      _altWordsByWord = {};
       // Each new game starts its fixed sequence (or shuffle) from scratch.
       _fixedWordQueue = [];
       if (isPictureWordLevel) {
@@ -470,6 +504,7 @@ class VowelHandProvider extends ChangeNotifier {
     _awaitingNextWord = false;
     _guessedVowel = null;
     _isGuessCorrect = null;
+    _bonusWords.clear();
 
     // Initialize based on level
     if (_selectedLevel.isVowelMatch) {
@@ -568,6 +603,7 @@ class VowelHandProvider extends ChangeNotifier {
     _awaitingNextWord = false;
     _guessedVowel = null;
     _isGuessCorrect = null;
+    _bonusWords.clear();
 
     if (_selectedLevel.isVowelMatch) {
       _startVowels();
@@ -778,9 +814,35 @@ class VowelHandProvider extends ChangeNotifier {
     // Check if correct
     if (tappedVowel == _currentPuzzle!.vowel) {
       _handleCorrectWordGuess();
+    } else if (_bonusWordFor(tappedVowel) case final bonusWord?) {
+      _handleBonusWordGuess(bonusWord);
     } else {
       _handleWrongWordGuess();
     }
+  }
+
+  /// The alternative-spelling word [vowel] makes in the current puzzle, if
+  /// it is one of the word's alternatives not already found this game.
+  String? _bonusWordFor(String vowel) {
+    final puzzle = _currentPuzzle;
+    if (puzzle == null) return null;
+    final alts = _altWordsByWord[puzzle.word.toLowerCase()];
+    if (alts == null || alts.isEmpty) return null;
+    final spelt = puzzle.displayWithLetter(letter: vowel).toLowerCase();
+    if (!alts.contains(spelt) || _bonusWords.contains(spelt)) return null;
+    return spelt;
+  }
+
+  /// Handles a vowel that spells one of the current word's alternatives
+  /// (e.g. 'bend' when the word is 'band'): scores a bonus point and hands
+  /// the word to the screen to float into the bonus pot. The puzzle stays
+  /// on the same word, back to its blank, for the player to keep looking.
+  void _handleBonusWordGuess(String bonusWord) {
+    _bonusWords.add(bonusWord);
+    _guessedVowel = null;
+    _isGuessCorrect = null;
+    onBonusWord?.call(bonusWord);
+    notifyListeners();
   }
 
   /// Handles a correct word guess.
@@ -1153,7 +1215,10 @@ class VowelHandProvider extends ChangeNotifier {
   /// If the fetch completes after [startGame] and no puzzle is loaded yet,
   /// immediately selects the first puzzle.
   Future<void> _loadRemoteWords(String pattern) async {
-    _remoteWords = await _wordsService.fetchWordsByPattern(pattern);
+    final wordsWithAlts =
+        await _wordsService.fetchWordsWithAltsByPattern(pattern);
+    _altWordsByWord = wordsWithAlts;
+    _remoteWords = wordsWithAlts.keys.toList();
     if (_currentPuzzle == null &&
         _gameState != VowelHandGameState.finished &&
         _remoteWords.isNotEmpty) {

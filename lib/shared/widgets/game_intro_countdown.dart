@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../services/audio_service.dart';
 import '../services/game_instructions_service.dart';
 import 'button.dart';
+import 'logo_tile_background.dart';
 
 /// Full-screen intro shown when a timed game starts.
 ///
@@ -133,13 +134,16 @@ class _GameIntroCountdownState extends State<GameIntroCountdown> {
   /// level name, gives it 1.5s to play, then runs the normal countdown.
   Future<void> _runReturningFlow() async {
     setState(() => _phase = _Phase.countdown);
+    // The level name is held back while a level-select tap's SFX plays;
+    // still give it its full 1.5s once it starts.
+    final heldBack = AudioService.pendingLevelSelectDelay;
     AudioService.playLevelName(
       widget.levelNameGameId ?? widget.gameId,
       widget.levelNumber,
       locale: widget.locale,
       signSystem: widget.signSystem,
     );
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(const Duration(milliseconds: 1500) + heldBack);
     if (!mounted || _cancelled) return;
     _runCountdownLoop();
   }
@@ -177,7 +181,12 @@ class _GameIntroCountdownState extends State<GameIntroCountdown> {
           // Background — 75% opaque during countdown so the game shows through
           Opacity(
             opacity: _phase == _Phase.countdown ? 0.75 : 1.0,
-            child: widget.backgroundImage != null
+            child: widget.backgroundImage == LogoTileDecoration.asset
+                ? const DecoratedBox(
+                    decoration: LogoTileDecoration(),
+                    child: SizedBox.expand(),
+                  )
+                : widget.backgroundImage != null
                 ? SizedBox.expand(
                     child: Image.asset(
                       widget.backgroundImage!,

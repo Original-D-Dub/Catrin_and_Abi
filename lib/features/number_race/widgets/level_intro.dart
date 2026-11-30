@@ -8,6 +8,7 @@ import '../../../core/constants/asset_paths.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/services/audio_service.dart';
 import '../../../shared/widgets/button.dart';
+import '../../bsl_maths/widgets/bsl_number_display.dart';
 
 /// What a level's introduction shows before its countdown: an instruction,
 /// then (optionally) the BSL signs for [numbers] one at a time, each with
@@ -247,14 +248,7 @@ class _SignCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (number == 10)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(AssetPaths.bslNumber10LeftPng, height: 200),
-                const SizedBox(width: 8),
-                Image.asset(AssetPaths.bslNumber10RightPng, height: 200),
-              ],
-            )
+            BslTenSign(height: 200, spacing: 8)
           else
             Image.asset(AssetPaths.bslNumberPng(number), height: 200),
           const SizedBox(height: AppSizes.spacingSmall),

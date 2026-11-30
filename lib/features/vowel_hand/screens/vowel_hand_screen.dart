@@ -27,12 +27,14 @@ import '../models/vowel_target.dart';
 import '../providers/vowel_hand_provider.dart';
 import '../services/vowel_hand_map_prefs.dart';
 import '../widgets/badge_award_dialog.dart';
+import '../widgets/bonus_pot.dart';
 import '../widgets/hand_display.dart';
 import '../widgets/hint_flash.dart';
 import '../widgets/multi_vowel_word_display.dart';
 import '../widgets/pointy_finger_cursor.dart';
 import '../widgets/vowel_badge.dart';
 import '../widgets/word_display.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the BSL vowel hand learning game.
 ///
@@ -99,6 +101,16 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
   /// Key for the gesture detector to get correct coordinate conversion
   final GlobalKey _gestureKey = GlobalKey();
 
+  /// Keys for floating a bonus word from the word slot down into the pot:
+  /// the Stack the flights are drawn in, the word slot, and the pot.
+  final GlobalKey _playStackKey = GlobalKey();
+  final GlobalKey _wordSlotKey = GlobalKey();
+  final GlobalKey _potKey = GlobalKey();
+
+  /// Bonus words currently floating into the pot.
+  final List<_BonusFlightData> _bonusFlights = [];
+  int _nextBonusFlightId = 0;
+
   @override
   void initState() {
     super.initState();
@@ -134,8 +146,49 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
         provider.showLevelSelection();
       }
       provider.onTryAgain = _handleTryAgain;
+      provider.onBonusWord = _handleBonusWord;
     });
   }
+
+  /// Floats [word] from the word slot down into the bonus pot and says it.
+  /// The pot's number goes up when the word lands (see [_potCount]).
+  void _handleBonusWord(String word) {
+    if (!mounted) return;
+    final stackBox =
+        _playStackKey.currentContext?.findRenderObject() as RenderBox?;
+    final wordBox =
+        _wordSlotKey.currentContext?.findRenderObject() as RenderBox?;
+    final potBox = _potKey.currentContext?.findRenderObject() as RenderBox?;
+    final provider = context.read<VowelHandProvider>();
+    // The first bonus of a game: drop any flight left over from an earlier
+    // game (e.g. one cut short by leaving the level), so it can't hold the
+    // pot's count down.
+    if (provider.bonusScore == 1) _bonusFlights.clear();
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) AudioService.speak(word);
+    });
+    if (stackBox == null || wordBox == null || potBox == null) {
+      // Can't place the flight — just update the pot straight away.
+      setState(() {});
+      return;
+    }
+    Offset centreOf(RenderBox box) => stackBox.globalToLocal(
+        box.localToGlobal(box.size.center(Offset.zero)));
+    setState(() {
+      _bonusFlights.add(_BonusFlightData(
+        id: _nextBonusFlightId++,
+        word: word,
+        from: centreOf(wordBox),
+        // Aim for the pot's opening, just below its rim.
+        to: centreOf(potBox) - Offset(0, BonusPot.height * 0.3),
+      ));
+    });
+  }
+
+  /// The number on the bonus pot: bonus words that have landed, so each
+  /// one only counts once it has floated down into the pot.
+  int _potCount(VowelHandProvider provider) =>
+      math.max(0, provider.bonusScore - _bonusFlights.length);
 
   /// Records a finished level on the ages 1–3 map's progress, and sets the
   /// character walking from it when that moved the player on.
@@ -229,13 +282,7 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(
-                    'assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -247,6 +294,7 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
                   child: provider.showLevelSelect
                       ? _buildLevelSelectScreen(context, provider)
                       : Stack(
+                          key: _playStackKey,
                           children: [
                             Column(
                               children: [
@@ -312,6 +360,16 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
                               ],
                             ),
 
+                            // Bonus words floating down into the pot.
+                            for (final flight in _bonusFlights)
+                              BonusWordFlight(
+                                key: ValueKey(flight.id),
+                                word: flight.word,
+                                from: flight.from,
+                                to: flight.to,
+                                onLanded: () => setState(
+                                    () => _bonusFlights.remove(flight)),
+                              ),
                           ],
                         ),
                 ),
@@ -329,8 +387,7 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
                     signSystem: provider.signSystem,
                     locale: widget.locale,
                     characterImage: AssetPaths.vowelHandIntroImage,
-                    backgroundImage:
-                        'assets/backgrounds/felt-background.jpg',
+                    backgroundImage: LogoTileDecoration.asset,
                     topText: AppLocalizations(locale: widget.locale)
                         .translate('vowel_hand.intro_heading'),
                     roundedBubble: true,
@@ -358,53 +415,14 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
                       scoreStyle: SuccessScoreStyle.youScored,
                       score: provider.score,
                       imageAsset: 'assets/success/Star-glowing.png',
+                      // The BSL trophy; IAC keeps the glowing star.
+                      trophyAnimation:
+                          provider.signSystem != SignSystem.iac,
                       showPersonalBest: true,
                       isNewPersonalBest:
                           provider.lastResult?.isNewPersonalBest ?? false,
                       personalBest: provider.lastResult?.personalBest,
-                      extraContent: provider.completedWords.isNotEmpty
-                          ? Container(
-                              padding: const EdgeInsets.all(AppSizes.paddingMedium),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(
-                                    AppSizes.borderRadiusLarge),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 16,
-                                    offset: Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    AppLocalizations(locale: widget.locale)
-                                        .translate('vowel_hand.words_completed'),
-                                    style: const TextStyle(
-                                      fontFamily: 'Quicksand',
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF002D97),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  ...provider.completedWords.map(
-                                    (w) => Text(
-                                      w,
-                                      style: const TextStyle(
-                                        fontFamily: 'Quicksand',
-                                        fontSize: 20,
-                                        color: Color(0xFF2E7D32),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : null,
+                      extraContent: _buildSuccessWordLists(provider),
                       onPlayAgain: () => provider.startGame(),
                       onNextLevel: context.watch<TrailProvider>().activeNodeId != null
                           ? () => advanceTrail(context, context.read<TrailProvider>())
@@ -439,6 +457,88 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
           ),
         );
       },
+    );
+  }
+
+  /// Dark goldenrod for bonus words on the white success card — the pot's
+  /// gold, darkened enough to stay readable against white.
+  static const Color _bonusWordColor = Color(0xFF8B6914);
+
+  /// The word lists shown on the success overlay: words completed (Levels
+  /// 5 & 6) and bonus words found (BSL CCVC/CVCC levels), each in its own
+  /// card. Null when there are none.
+  Widget? _buildSuccessWordLists(VowelHandProvider provider) {
+    final l = AppLocalizations(locale: widget.locale);
+    final cards = [
+      if (provider.completedWords.isNotEmpty)
+        _successWordCard(
+          title: l.translate('vowel_hand.words_completed'),
+          words: provider.completedWords,
+          wordColor: const Color(0xFF2E7D32),
+        ),
+      if (provider.bonusWords.isNotEmpty)
+        _successWordCard(
+          title: l.translate('vowel_hand.bonus_words'),
+          words: provider.bonusWords,
+          wordColor: _bonusWordColor,
+        ),
+    ];
+    if (cards.isEmpty) return null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSizes.spacingMedium),
+          cards[i],
+        ],
+      ],
+    );
+  }
+
+  /// A white card on the success overlay listing [words] under [title].
+  Widget _successWordCard({
+    required String title,
+    required List<String> words,
+    required Color wordColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(AppSizes.paddingMedium),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppSizes.borderRadiusLarge),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Quicksand',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF002D97),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...words.map(
+            (w) => Text(
+              w,
+              style: TextStyle(
+                fontFamily: 'Quicksand',
+                fontSize: 20,
+                color: wordColor,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -578,7 +678,7 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
     await _statsService.recordGameResult(_chestBadgeGameId(level), 1);
     await profile.refresh();
     if (!mounted) return;
-    AudioService.playCorrect('vowel_hand');
+    AudioService.playOpenChest();
     await showBadgeAwardDialog(
       context,
       badge: _chestBadge(level),
@@ -601,6 +701,7 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
   Widget _buildTopLetterDisplay(VowelHandProvider provider) {
     final content = _buildTopLetterContent(provider);
     return SizedBox(
+      key: _wordSlotKey,
       height: _topSlotHeight(context),
       child: content == null
           ? null
@@ -782,6 +883,17 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
             ),
           ],
 
+          // Bonus pot (BSL CCVC/CVCC levels) — bottom-left corner. Ignores
+          // touches so it never blocks the hand.
+          if (provider.showsBonusPot)
+            Positioned(
+              left: 16,
+              bottom: 0,
+              child: IgnorePointer(
+                child: BonusPot(key: _potKey, count: _potCount(provider)),
+              ),
+            ),
+
           // "Try again" after a wrong tap, over the palm so it doesn't
           // cover any fingertip. Ignores touches so taps still reach the
           // hand underneath.
@@ -912,4 +1024,19 @@ class _VowelHandScreenState extends State<VowelHandScreen> {
     return handLocalPosition;
   }
 
+}
+
+/// One bonus word floating into the pot, positioned in the play Stack.
+class _BonusFlightData {
+  final int id;
+  final String word;
+  final Offset from;
+  final Offset to;
+
+  const _BonusFlightData({
+    required this.id,
+    required this.word,
+    required this.from,
+    required this.to,
+  });
 }

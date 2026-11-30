@@ -20,6 +20,7 @@ import '../../../shared/widgets/game_success_overlay.dart';
 import '../../../shared/widgets/level_select_screen.dart';
 import '../models/sprint_models.dart';
 import '../providers/bsl_sprint_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Perspective layout constants
@@ -401,12 +402,7 @@ class _BslSprintScreenState extends State<BslSprintScreen>
               )
             : null,
         body: Container(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/backgrounds/felt-background.jpg'),
-              fit: BoxFit.cover,
-            ),
-          ),
+          decoration: const LogoTileDecoration(),
           child: Stack(
             children: [
               SafeArea(

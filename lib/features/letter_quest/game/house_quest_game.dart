@@ -73,10 +73,10 @@ class HouseQuestGame extends BaseLetterQuestGame {
 
     try {
       await FlameAudio.audioCache.loadAll([
-        'letter_quest/collect_correct.wav',
-        'letter_quest/collect_wrong.wav',
-        'letter_quest/word_complete.wav',
-        'letter_quest/game_complete.wav',
+        'letter_quest/collect_correct.mp3',
+        'letter_quest/collect_wrong.mp3',
+        'letter_quest/word_complete.mp3',
+        'letter_quest/game_complete.mp3',
       ]);
     } catch (e) {
       // Audio loading may fail on some platforms
@@ -123,7 +123,7 @@ class HouseQuestGame extends BaseLetterQuestGame {
 
   void _handleWordComplete() {
     try {
-      FlameAudio.play('letter_quest/word_complete.wav');
+      FlameAudio.play('letter_quest/word_complete.mp3');
     } catch (e) {
       // Continue without sound
     }
@@ -138,7 +138,7 @@ class HouseQuestGame extends BaseLetterQuestGame {
 
   void _handleVictory() {
     try {
-      FlameAudio.play('letter_quest/game_complete.wav');
+      FlameAudio.play('letter_quest/game_complete.mp3');
     } catch (e) {
       // Continue without sound
     }

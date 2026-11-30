@@ -32,7 +32,7 @@ void main() {
     test('two-colour picture levels have an object in both colours', () {
       for (final level in countingColourPairs) {
         if (!level.usePictures ||
-            level.singleColour ||
+            level.singleGroup ||
             level.usesNumberColours) {
           continue;
         }
@@ -45,6 +45,20 @@ void main() {
           isTrue,
           reason: level.name,
         );
+      }
+    });
+
+    test('every level that draws coloured dots or coloured pictures has '
+        'its colours', () {
+      for (final level in countingColourPairs) {
+        final needsColours = level.usePictures
+            ? !level.singleGroup && !level.usesNumberColours
+            : !level.usesNumberColours;
+        if (!needsColours) continue;
+        expect(level.colorA, isNotNull, reason: level.name);
+        expect(level.colorB, isNotNull, reason: level.name);
+        expect(level.nameA, isNotNull, reason: level.name);
+        expect(level.nameB, isNotNull, reason: level.name);
       }
     });
 

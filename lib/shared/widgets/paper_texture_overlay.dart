@@ -1,28 +1,46 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-const String _paperTexture = 'assets/backgrounds/paper-texture-overlay2.jpg';
+/// Seamless 256×256 paper tile, repeated at its native size (1 image pixel
+/// = 1 logical pixel) so the grain looks the same on every screen size.
+const String _paperTexture = 'assets/backgrounds/paper-texture-tile.png';
 
 /// Opacity of [_paperTexture] over the background beneath it.
 const double _paperOpacity = 0.5;
 
+/// Lighter texture on phones (screen's shorter side < [_phoneBreakpoint]).
+const double _phonePaperOpacity = 0.45;
+const double _phoneBreakpoint = 600;
+
+/// [_paperOpacity], or [_phonePaperOpacity] on phones. Uses the screen's
+/// shorter side, so it doesn't change on rotation.
+double _currentPaperOpacity() {
+  final view = ui.PlatformDispatcher.instance.implicitView;
+  if (view == null) return _paperOpacity;
+  final shortSide = (view.physicalSize / view.devicePixelRatio).shortestSide;
+  return shortSide < _phoneBreakpoint ? _phonePaperOpacity : _paperOpacity;
+}
+
 /// Paints [_paperTexture] over whatever is beneath it with
-/// [BlendMode.overlay] at [_paperOpacity], scaled to cover its area. Used
-/// behind the content of the success overlays to give them a paper look.
+/// [BlendMode.overlay] at [_paperOpacity] ([_phonePaperOpacity] on phones),
+/// tiled across its area at the
+/// tile's native size. Used behind the content of the success overlays and
+/// on paper panels/buttons to give them a paper look.
 ///
-/// When [textureOffset] is set, the texture is instead drawn at its native
-/// size (never scaled), and this widget shows a window onto it: each
-/// component of [textureOffset] (0–1) picks where along the image's spare
-/// width/height that window sits, so several widgets given different
-/// offsets each show a different patch of paper.
+/// With [BlendMode.srcATop] (paper panels), an opaque white layer is laid
+/// down first — clipped to the paper's shape like the texture — so the
+/// texture always sits on white paper.
+///
+/// When [textureOffset] is set, the tiling is shifted by that fraction
+/// (0–1 on each axis) of a tile, so several widgets given different offsets
+/// each start on a different patch of paper.
 ///
 /// When [coverScreen] is true, it instead paints the whole screen — edge
 /// to edge, including the safe-area insets (status bar / home indicator
 /// strips) — wherever this widget sits and even outside its own bounds,
-/// with the texture scaled to cover the screen. Place it where nothing
-/// between it and the screen edges clips its painting.
+/// with the tiling anchored to the screen's top-left. Place it where
+/// nothing between it and the screen edges clips its painting.
 class PaperTextureOverlay extends StatefulWidget {
   const PaperTextureOverlay({
     super.key,
@@ -30,6 +48,7 @@ class PaperTextureOverlay extends StatefulWidget {
     this.asset = _paperTexture,
     this.blendMode = BlendMode.overlay,
     this.coverScreen = false,
+    this.opacity,
   });
 
   /// Texture image to paint; defaults to [_paperTexture].
@@ -41,8 +60,11 @@ class PaperTextureOverlay extends StatefulWidget {
   /// Paint the whole screen, safe areas included, not just this widget.
   final bool coverScreen;
 
-  /// Fractional position (0–1 on each axis) of this widget's window onto
-  /// the native-size texture. Null scales the texture to cover instead.
+  /// Texture opacity, overriding the default (50%, or 45% on phones).
+  final double? opacity;
+
+  /// Fractional shift (0–1 on each axis, as a fraction of one tile) of the
+  /// tiling, so neighbouring widgets show different patches. Null = no shift.
   final Offset? textureOffset;
 
   @override
@@ -112,6 +134,7 @@ class _PaperTextureOverlayState extends State<PaperTextureOverlay> {
         painter: _PaperTexturePainter(
           image,
           widget.textureOffset,
+          widget.opacity,
           widget.blendMode,
         ),
       ),
@@ -120,7 +143,14 @@ class _PaperTextureOverlayState extends State<PaperTextureOverlay> {
 }
 
 class _PaperTexturePainter extends CustomPainter {
-  _PaperTexturePainter(this.image, this.textureOffset, this.blendMode);
+  _PaperTexturePainter(
+    this.image,
+    this.textureOffset,
+    this.opacity,
+    this.blendMode,
+  );
+
+  final double? opacity;
 
   final ui.Image image;
   final Offset? textureOffset;
@@ -128,37 +158,17 @@ class _PaperTexturePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.clipRect(Offset.zero & size);
-    final offset = textureOffset;
-    if (offset != null) {
-      // Native size: shift the image so the chosen patch lands under this
-      // widget, keeping the window inside the image where it fits (tiling
-      // only if the widget is bigger than the image).
-      final dx =
-          offset.dx.clamp(0.0, 1.0) * math.max(0.0, image.width - size.width);
-      final dy =
-          offset.dy.clamp(0.0, 1.0) * math.max(0.0, image.height - size.height);
-      final paint = Paint()
-        ..shader = ImageShader(
-          image,
-          TileMode.repeated,
-          TileMode.repeated,
-          Matrix4.translationValues(-dx, -dy, 0).storage,
-          filterQuality: FilterQuality.medium,
-        )
-        ..color = Color.fromRGBO(0, 0, 0, _paperOpacity)
-        ..blendMode = blendMode;
-      canvas.drawRect(Offset.zero & size, paint);
-      return;
-    }
-    paintImage(
-      canvas: canvas,
-      rect: Offset.zero & size,
-      image: image,
-      fit: BoxFit.cover,
-      blendMode: blendMode,
-      opacity: _paperOpacity,
-      filterQuality: FilterQuality.medium,
+    final rect = Offset.zero & size;
+    canvas.clipRect(rect);
+    final offset = textureOffset ?? Offset.zero;
+    _paintTexture(
+      canvas,
+      rect,
+      image,
+      blendMode,
+      -offset.dx.clamp(0.0, 1.0) * image.width,
+      -offset.dy.clamp(0.0, 1.0) * image.height,
+      opacity: opacity,
     );
   }
 
@@ -166,7 +176,8 @@ class _PaperTexturePainter extends CustomPainter {
   bool shouldRepaint(_PaperTexturePainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.textureOffset != textureOffset ||
-      oldDelegate.blendMode != blendMode;
+      oldDelegate.blendMode != blendMode ||
+      oldDelegate.opacity != opacity;
 }
 
 /// Fills its parent but paints the texture over the whole screen, located
@@ -232,14 +243,54 @@ class _RenderScreenTexture extends RenderBox {
   void paint(PaintingContext context, Offset offset) {
     // The screen's rect in this box's paint coordinates.
     final screen = (offset - localToGlobal(Offset.zero)) & _screenSize;
-    paintImage(
-      canvas: context.canvas,
-      rect: screen,
-      image: _image,
-      fit: BoxFit.cover,
-      blendMode: _blendMode,
-      opacity: _paperOpacity,
-      filterQuality: FilterQuality.medium,
+    _paintTexture(
+      context.canvas,
+      screen,
+      _image,
+      _blendMode,
+      screen.left,
+      screen.top,
     );
   }
 }
+
+/// Fills [rect] with [image] repeated at native size, its tiling origin at
+/// ([dx], [dy]), blended with [blendMode] at the current paper opacity.
+/// On paper ([BlendMode.srcATop]) a white layer goes down first.
+void _paintTexture(
+  Canvas canvas,
+  Rect rect,
+  ui.Image image,
+  BlendMode blendMode,
+  double dx,
+  double dy, {
+  double? opacity,
+}) {
+  if (blendMode == BlendMode.srcATop) {
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..blendMode = BlendMode.srcATop,
+    );
+  }
+  canvas.drawRect(rect, _tilePaint(image, blendMode, dx, dy, opacity));
+}
+
+Paint _tilePaint(
+  ui.Image image,
+  BlendMode blendMode,
+  double dx,
+  double dy,
+  double? opacity,
+) =>
+    Paint()
+      ..shader = ImageShader(
+        image,
+        TileMode.repeated,
+        TileMode.repeated,
+        Matrix4.translationValues(dx, dy, 0).storage,
+        filterQuality: FilterQuality.medium,
+      )
+      ..color = Color.fromRGBO(0, 0, 0, opacity ?? _currentPaperOpacity())
+      ..blendMode = blendMode;

@@ -884,6 +884,11 @@ class BubbleShooterProvider extends ChangeNotifier {
       position: muzzlePosition(angle),
       velocity: Offset(sin(angle), -cos(angle)) * _shotSpeed,
     );
+    // Cannon shot — on its own player so the landing pop doesn't cut it.
+    AudioService.playSfxAndWait(
+      'bubble_shoot/bubble-shot.mp3',
+      timeout: const Duration(milliseconds: 500),
+    ).ignore();
     _shotsFired++;
     _lastFiredRun = _loaded == _lastFired ? _lastFiredRun + 1 : 1;
     _lastFired = _loaded;

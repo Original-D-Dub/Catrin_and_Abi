@@ -318,6 +318,7 @@
   'iac_vowels.warmup.intro': 'Tap the fingertip or badge that flashes red to sign each Welsh vowel: a, e, i, o, u, w, y.',
   'vowel_hand.words_label': 'words',
   'vowel_hand.words_completed': 'Words completed:',
+  'vowel_hand.bonus_words': 'Bonus words:',
  
   // -------------------------
   // Card Matching Game
@@ -434,8 +435,6 @@
   'counting_game.object.balloons.how_many': 'How many balloons?',
   'counting_game.object.balloons.total': 'How many balloons are there?',
   'counting_game.object.balloons.altogether': 'How many balloons altogether?',
-  'counting_game.object.balloons.blue': 'How many blue balloons?',
-  'counting_game.object.balloons.red': 'How many red balloons?',
   'counting_game.object.candles.how_many': 'How many candles?',
   'counting_game.object.candles.total': 'How many candles are there?',
   'counting_game.object.candles.altogether': 'How many candles altogether?',
@@ -448,12 +447,6 @@
   'counting_game.object.hats.red': 'How many red hats?',
   'counting_game.object.hats.green': 'How many green hats?',
   'counting_game.object.hats.purple': 'How many purple hats?',
-  'counting_game.object.strawberries.how_many': 'How many strawberries?',
-  'counting_game.object.strawberries.total': 'How many strawberries are there?',
-  'counting_game.object.strawberries.altogether': 'How many strawberries altogether?',
-  'counting_game.object.oranges.how_many': 'How many oranges?',
-  'counting_game.object.oranges.total': 'How many oranges are there?',
-  'counting_game.object.oranges.altogether': 'How many oranges altogether?',
   'counting_game.object.sandwiches.how_many': 'How many sandwiches?',
   'counting_game.object.sandwiches.total': 'How many sandwiches are there?',
   'counting_game.object.sandwiches.altogether': 'How many sandwiches altogether?',

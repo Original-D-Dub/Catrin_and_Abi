@@ -27,6 +27,7 @@ import '../widgets/card_grid.dart';
 import '../widgets/character_select_screen.dart';
 import '../widgets/player_mode_tabs.dart';
 import '../widgets/two_player_scores.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the card matching game.
 ///
@@ -96,6 +97,9 @@ class _CardGameScreenState extends State<CardGameScreen>
       }
       provider.onAnswerResult = (isMatch) {
         if (isMatch) {
+          // The final match plays nothing here: the success overlay opens
+          // with the game-complete sound instead.
+          if (provider.matchCount >= provider.totalPairs) return;
           AudioService.playCorrect('card_matching');
         } else {
           AudioService.playWrong('card_matching');
@@ -137,12 +141,7 @@ class _CardGameScreenState extends State<CardGameScreen>
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage('assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -165,6 +164,7 @@ class _CardGameScreenState extends State<CardGameScreen>
                     child: GameSuccessOverlay(
                       gameId: 'card_matching',
                       locale: widget.locale,
+                      preSuccessSfx: 'bubble_pop/bubble-pop-complete.mp3',
                       headingOverride: _twoPlayerResult(provider, localizer),
                       extraContent: _TwoPlayerWinnerImage(
                         characters: [
@@ -187,6 +187,7 @@ class _CardGameScreenState extends State<CardGameScreen>
                     child: GameSuccessOverlay(
                       gameId: 'card_matching',
                       locale: widget.locale,
+                      preSuccessSfx: 'bubble_pop/bubble-pop-complete.mp3',
                       scoreStyle: SuccessScoreStyle.custom,
                       customScoreLine: localizer(
                         'card_matching.success_moves',

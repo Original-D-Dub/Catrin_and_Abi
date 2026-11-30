@@ -6,15 +6,37 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class WordsService {
   final _client = Supabase.instance.client;
 
-  /// Returns all English words matching [pattern] (e.g. 'CCVC', 'CVCC').
+  /// Returns all English words matching [pattern] (e.g. 'CCVC', 'CVCC'),
+  /// each mapped to its `alt_words`: the other correctly spelt words made by
+  /// swapping its vowel for a different one (e.g. 'band' → bend, bind,
+  /// bond). Keys and alts are lowercase; a word with no alternatives maps to
+  /// an empty list.
   ///
   /// Queries the [words_filterable] view rather than the [words] table
   /// directly, because [word_pattern] is a GENERATED ALWAYS AS column
   /// which PostgREST cannot filter on via the REST API.
   ///
-  /// Returns an empty list on error so callers can handle gracefully.
-  Future<List<String>> fetchWordsByPattern(String pattern) =>
-      _fetchWords(table: 'words_filterable', patterns: [pattern]);
+  /// Returns an empty map on error so callers can handle gracefully.
+  Future<Map<String, List<String>>> fetchWordsWithAltsByPattern(
+    String pattern,
+  ) async {
+    try {
+      final rows = await _client
+          .from('words_filterable')
+          .select('word, alt_words')
+          .eq('word_pattern', pattern) as List<dynamic>;
+      return {
+        for (final r in rows)
+          (r['word'] as String).toLowerCase(): [
+            for (final a in (r['alt_words'] as List<dynamic>? ?? const []))
+              (a as String).toLowerCase(),
+          ],
+      };
+    } catch (e) {
+      debugPrint('WordsService: failed to fetch $pattern words with alts: $e');
+      return {};
+    }
+  }
 
   /// Returns all Welsh words matching any of [patterns] (e.g. ['CVC', 'VCC',
   /// 'CCV']) from the `Geiriau` table, used by the IAC sign-system levels.

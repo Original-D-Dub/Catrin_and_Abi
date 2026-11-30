@@ -14,6 +14,7 @@ import '../models/colouring_page.dart';
 import '../providers/colouring_provider.dart';
 import '../widgets/circular_colour_palette.dart';
 import '../widgets/colouring_canvas.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 class ColouringScreen extends StatefulWidget {
   const ColouringScreen({super.key});
@@ -153,12 +154,7 @@ class _ColouringScreenState extends State<ColouringScreen> {
         onBack: () => Navigator.pop(context),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/backgrounds/felt-background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: LevelSelectScreen(
             locale: localizer.locale,
@@ -185,12 +181,7 @@ class _ColouringScreenState extends State<ColouringScreen> {
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/backgrounds/felt-background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: Stack(
             clipBehavior: Clip.none,
@@ -308,12 +299,7 @@ class _ColouringScreenState extends State<ColouringScreen> {
         centerTitle: true,
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/backgrounds/felt-background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -346,12 +332,7 @@ class _ColouringScreenState extends State<ColouringScreen> {
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/backgrounds/felt-background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: Stack(
             clipBehavior: Clip.none,

@@ -19,6 +19,7 @@ import '../providers/character_id_provider.dart';
 import '../models/dressed_character.dart';
 import '../widgets/dressed_character_display.dart';
 import '../widgets/recoloured_clothing_svg.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the Character Identification game.
 ///
@@ -104,13 +105,7 @@ class _CharacterIdScreenState extends State<CharacterIdScreen> {
                   )
                 : null,
             body: Container(
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage(
-                      'assets/backgrounds/felt-background.jpg'),
-                  fit: BoxFit.cover,
-                ),
-              ),
+              decoration: const LogoTileDecoration(),
               child: Stack(
                 children: [
                   SafeArea(

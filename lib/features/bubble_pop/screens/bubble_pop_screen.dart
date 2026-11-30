@@ -21,6 +21,7 @@ import '../../bsl_maths/widgets/champion_mode_unlocked_banner.dart';
 import '../providers/bubble_pop_provider.dart';
 import '../widgets/bubble_widget.dart';
 import '../widgets/champion_feedback.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the Bubble Pop game.
 ///
@@ -88,8 +89,9 @@ class _BubblePopScreenState extends State<BubblePopScreen>
 
     return Consumer<BubblePopProvider>(
       builder: (context, provider, child) {
-        final introGameId =
-            provider.signSystem == SignSystem.iac ? 'welsh_bubble_pop' : 'bubble_pop';
+        final introGameId = provider.signSystem == SignSystem.iac
+            ? 'welsh_bubble_pop'
+            : 'bubble_pop';
 
         return Scaffold(
           extendBodyBehindAppBar: true,
@@ -103,13 +105,7 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(
-                    'assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -117,7 +113,11 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                     children: [
                       // Level select or game content
                       provider.showLevelSelect
-                          ? _buildLevelSelectScreen(context, provider, localizer)
+                          ? _buildLevelSelectScreen(
+                              context,
+                              provider,
+                              localizer,
+                            )
                           : _buildGameContent(context, provider, localizer),
 
                       // Easter egg overlay
@@ -137,8 +137,7 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                     signSystem: provider.signSystem,
                     locale: widget.locale,
                     characterImage: 'assets/characters/space-jamjam.png',
-                    backgroundImage:
-                        'assets/backgrounds/felt-background.jpg',
+                    backgroundImage: LogoTileDecoration.asset,
                     topText: localizer('bubble_pop.intro_heading'),
                     roundedBubble: true,
                     onComplete: () {
@@ -161,6 +160,7 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                     child: GameSuccessOverlay(
                       gameId: introGameId,
                       locale: widget.locale,
+                      preSuccessSfx: 'bubble_pop/bubble-pop-complete.mp3',
                       scoreStyle: SuccessScoreStyle.youScored,
                       score: provider.score,
                       imageAsset: 'assets/success/space-abi-jumping.png',
@@ -208,7 +208,9 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                   ),
 
                 Positioned.fill(
-                  child: LevelTransitionOverlay(opacity: levelTransitionOpacity),
+                  child: LevelTransitionOverlay(
+                    opacity: levelTransitionOpacity,
+                  ),
                 ),
               ],
             ),
@@ -280,7 +282,7 @@ class _BubblePopScreenState extends State<BubblePopScreen>
   /// Builds the main game content matching the mockup layout.
   ///
   /// Layout (Stack over background image):
-  /// - Background: felt-background.jpg
+  /// - Background: LogoTileDecoration (repeating logo tile)
   /// - Header bar: score circle (left), time (centre), level (right)
   /// - Play area: white bg, purple border, contains bubbles
   /// - Letter sign: overlapping bottom of play area
@@ -293,11 +295,8 @@ class _BubblePopScreenState extends State<BubblePopScreen>
     return Stack(
       children: [
         // Background image
-        Positioned.fill(
-          child: Image.asset(
-            'assets/backgrounds/felt-background.jpg',
-            fit: BoxFit.cover,
-          ),
+        const Positioned.fill(
+          child: DecoratedBox(decoration: LogoTileDecoration()),
         ),
 
         // Game layout
@@ -336,7 +335,6 @@ class _BubblePopScreenState extends State<BubblePopScreen>
             const SizedBox(height: 8),
           ],
         ),
-
       ],
     );
   }
@@ -360,7 +358,9 @@ class _BubblePopScreenState extends State<BubblePopScreen>
 
   /// Builds the play area with the letter sign overlapping the top.
   Widget _buildPlayAreaWithSign(
-      BubblePopProvider provider, AppLocalizations localizer) {
+    BubblePopProvider provider,
+    AppLocalizations localizer,
+  ) {
     final scale = _signScale(context);
     return Stack(
       clipBehavior: Clip.none,
@@ -373,87 +373,91 @@ class _BubblePopScreenState extends State<BubblePopScreen>
             decoration: BoxDecoration(
               color: AppColors.headerBackgroundLight,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.headerBorderDark,
-                width: 2,
-              ),
+              border: Border.all(color: AppColors.headerBorderDark, width: 2),
             ),
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.headerBorderDark,
-                  width: 2,
-                ),
+                border: Border.all(color: AppColors.headerBorderDark, width: 2),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return Stack(
-                    children: [
-                      // Floating bubbles
-                      ...provider.bubbles.map((bubble) {
-                        final bubbleSize = BubbleSizes.defaultSize * scale;
-                        return Positioned(
-                          left: bubble.x * constraints.maxWidth -
-                              bubbleSize / 2,
-                          top: bubble.y * (constraints.maxHeight - 100) -
-                              bubbleSize / 2,
-                          child: BubbleWidget(
-                            letter: bubble.letter,
-                            color: bubble.color,
-                            size: bubbleSize,
-                            isPopping:
-                                bubble.id == provider.lastPoppedBubbleId,
-                            onTap: () {
-                              if (provider.isPlaying) {
-                                final isCorrect = provider.tapBubble(bubble.id);
-                                if (isCorrect) {
-                                  AudioService.playCorrect('bubble_pop');
-                                } else {
-                                  AudioService.playWrong('bubble_pop');
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Stack(
+                      children: [
+                        // Floating bubbles
+                        ...provider.bubbles.map((bubble) {
+                          final bubbleSize = BubbleSizes.defaultSize * scale;
+                          return Positioned(
+                            // Keyed by bubble id so each BubbleWidget (and its
+                            // in-progress tap / pop animation) stays attached
+                            // to the same bubble when others are removed from
+                            // the list. Without a key, elements are matched by
+                            // index and a tap could land on a different bubble.
+                            key: ValueKey(bubble.id),
+                            left:
+                                bubble.x * constraints.maxWidth -
+                                bubbleSize / 2,
+                            top:
+                                bubble.y * (constraints.maxHeight - 100) -
+                                bubbleSize / 2,
+                            child: BubbleWidget(
+                              letter: bubble.letter,
+                              color: bubble.color,
+                              size: bubbleSize,
+                              isPopping:
+                                  bubble.id == provider.lastPoppedBubbleId,
+                              onTap: () {
+                                if (provider.isPlaying) {
+                                  final isCorrect = provider.tapBubble(
+                                    bubble.id,
+                                  );
+                                  if (isCorrect) {
+                                    AudioService.playCorrect('bubble_pop');
+                                  } else {
+                                    AudioService.playWrong('bubble_pop');
+                                  }
                                 }
-                              }
-                            },
-                          ),
-                        );
-                      }),
+                              },
+                            ),
+                          );
+                        }),
 
-                      // Champion Mode "x2 multiplier" labels, following the
-                      // path of the bubble they replaced. Not tappable.
-                      ...provider.multiplierLabels.map((label) {
-                        return Positioned(
-                          key: ValueKey(label.id),
-                          left: 0,
-                          right: 0,
-                          top: label.y * (constraints.maxHeight - 100),
-                          child: IgnorePointer(
-                            child: FractionalTranslation(
-                              translation: const Offset(0, -0.5),
-                              // Align (rather than an absolute left) keeps
-                              // the wide text inside the play area when the
-                              // bubble was near an edge.
-                              child: Align(
-                                alignment: Alignment(label.x * 2 - 1, 0),
-                                child: Opacity(
-                                  opacity: label.opacity,
-                                  child: MultiplierLabelText(
-                                    multiplier: label.multiplier,
-                                    localizer: localizer,
+                        // Champion Mode "x2 multiplier" labels, following the
+                        // path of the bubble they replaced. Not tappable.
+                        ...provider.multiplierLabels.map((label) {
+                          return Positioned(
+                            key: ValueKey(label.id),
+                            left: 0,
+                            right: 0,
+                            top: label.y * (constraints.maxHeight - 100),
+                            child: IgnorePointer(
+                              child: FractionalTranslation(
+                                translation: const Offset(0, -0.5),
+                                // Align (rather than an absolute left) keeps
+                                // the wide text inside the play area when the
+                                // bubble was near an edge.
+                                child: Align(
+                                  alignment: Alignment(label.x * 2 - 1, 0),
+                                  child: Opacity(
+                                    opacity: label.opacity,
+                                    child: MultiplierLabelText(
+                                      multiplier: label.multiplier,
+                                      localizer: localizer,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }),
-                    ],
-                  );
-                },
+                          );
+                        }),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
             ),
           ),
         ),
@@ -536,7 +540,9 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                 translation: const Offset(0, -0.5),
                 child: Container(
                   padding: EdgeInsets.symmetric(
-                      horizontal: 20 * scale, vertical: 6 * scale),
+                    horizontal: 20 * scale,
+                    vertical: 6 * scale,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentPurple,
                     borderRadius: BorderRadius.circular(16 * scale),
@@ -570,10 +576,7 @@ class _BubblePopScreenState extends State<BubblePopScreen>
             tween: Tween(begin: 0.5, end: 1.5),
             duration: const Duration(milliseconds: 300),
             builder: (context, scale, child) {
-              return Transform.scale(
-                scale: scale,
-                child: child,
-              );
+              return Transform.scale(scale: scale, child: child);
             },
             child: Text(
               isCat ? '🐱 Meow!' : '🐕 Woof!',
@@ -588,5 +591,4 @@ class _BubblePopScreenState extends State<BubblePopScreen>
       ),
     );
   }
-
 }

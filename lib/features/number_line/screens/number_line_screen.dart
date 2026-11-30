@@ -13,6 +13,8 @@ import '../../../shared/widgets/game_success_overlay.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/level_select_screen.dart';
 import '../providers/number_line_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
+import '../../bsl_maths/widgets/bsl_number_display.dart';
 
 class NumberLineGameScreen extends StatefulWidget {
   final String locale;
@@ -159,7 +161,10 @@ class _NumberLineGameScreenState extends State<NumberLineGameScreen> {
           final answer = _animatingAnswer!;
           final correct = provider.correctAnswer;
           if (answer == correct) {
-            AudioService.playCorrect('number_line_game');
+            // Levels 1 and 2 stay quiet on a correct answer.
+            if (provider.levelNumber > 2) {
+              AudioService.playCorrect('number_line_game');
+            }
           } else if (answer > correct) {
             AudioService.speakWithMp3('', mp3Path: 'general_oops.mp3', locale: widget.locale).ignore();
           } else {
@@ -197,13 +202,7 @@ class _NumberLineGameScreenState extends State<NumberLineGameScreen> {
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(
-                    'assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -216,6 +215,11 @@ class _NumberLineGameScreenState extends State<NumberLineGameScreen> {
                   Positioned.fill(
                     child: GameSuccessOverlay(
                       gameId: 'number_line_game',
+                      locale: widget.locale,
+                      trophyAnimation: true,
+                      preSuccessSfx: 'number_line/make10-complete.mp3',
+                      preSuccessSfxTimeout:
+                          const Duration(milliseconds: 4500),
                       scoreStyle: SuccessScoreStyle.youScored,
                       score: provider.score,
                       showPersonalBest: true,
@@ -653,17 +657,10 @@ class _NumberAnswerButton extends StatelessWidget {
 
   /// The BSL sign for [n], rendered from the PNG number-sign art in
   /// assets/bsl_numbers_png. The two-handed "10" is composed from its
-  /// left and right hand images.
+  /// left and right hand images (see [BslTenSign]).
   static Widget _bslSign(int n, {required double height}) {
     if (n == 10) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(AssetPaths.bslNumber10LeftPng, height: height),
-          const SizedBox(width: 4),
-          Image.asset(AssetPaths.bslNumber10RightPng, height: height),
-        ],
-      );
+      return BslTenSign(height: height, spacing: 4);
     }
     return Image.asset(AssetPaths.bslNumberPng(n), height: height);
   }

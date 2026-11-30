@@ -4,8 +4,15 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 
-/// Texture blended over every button's fill (below the label).
-const String _fuzzTexture = 'assets/images/button fuzz.png';
+/// Seamless 200×200 felt tile blended over every button's fill (below the
+/// label), and over headers and other felt patches.
+const String _fuzzTexture = 'assets/images/button-fuzz-tile.png';
+
+/// Logical pixels per tile pixel when the felt tile is repeated, so the
+/// grain is the same size on every button, header and card regardless of
+/// its size (0.5 → one 200 px tile every 100 logical px, about the grain
+/// a typical button had from the old stretched image).
+const double kFuzzTileScale = 0.5;
 
 /// Opacity of [_fuzzTexture] over the button fill.
 const double _fuzzOpacity = 0.67;
@@ -557,7 +564,7 @@ class _StitchPainter extends CustomPainter {
 }
 
 /// Paints [_fuzzTexture] over whatever is beneath it (the button's fill)
-/// with [BlendMode.overlay] at [_fuzzOpacity], scaled to cover the button.
+/// with [BlendMode.overlay] at [_fuzzOpacity], tiled at [kFuzzTileScale].
 /// Also usable outside buttons to give any fill the same felt look.
 class FuzzTexture extends StatelessWidget {
   const FuzzTexture({super.key});
@@ -592,18 +599,19 @@ class FuzzTextureBuilder extends StatefulWidget {
 /// [FuzzTexture], so stacking a text run in this paint over the same run in
 /// a solid colour gives it the felt look, clipped exactly to the glyphs.
 ///
-/// The texture is tiled in the canvas's local space at [scale] (1 = native
-/// pixel size).
-Paint fuzzTextPaint(ui.Image image, {double scale = 1}) {
+/// The texture is tiled in the canvas's local space at [scale] (defaults to
+/// [kFuzzTileScale], the same grain as [FuzzTexture]).
+Paint fuzzTextPaint(ui.Image image, {double scale = kFuzzTileScale}) {
   return Paint()
     ..blendMode = BlendMode.overlay
     ..color = Color.fromRGBO(0, 0, 0, _fuzzOpacity)
     ..filterQuality = FilterQuality.medium
     ..shader = ImageShader(
       image,
-      TileMode.mirror,
-      TileMode.mirror,
+      TileMode.repeated,
+      TileMode.repeated,
       Matrix4.diagonal3Values(scale, scale, 1).storage,
+      filterQuality: FilterQuality.medium,
     );
 }
 
@@ -651,16 +659,7 @@ class _FuzzTexturePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.clipRect(Offset.zero & size);
-    paintImage(
-      canvas: canvas,
-      rect: Offset.zero & size,
-      image: image,
-      fit: BoxFit.cover,
-      blendMode: BlendMode.overlay,
-      opacity: _fuzzOpacity,
-      filterQuality: FilterQuality.medium,
-    );
+    canvas.drawRect(Offset.zero & size, fuzzTextPaint(image));
   }
 
   @override

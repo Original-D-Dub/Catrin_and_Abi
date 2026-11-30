@@ -2,15 +2,16 @@ import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 
-/// Tiles the felt grass texture over whatever is beneath it with
+/// Tiles the seamless felt grass texture over whatever is beneath it with
 /// [BlendMode.overlay], one texture pixel per device pixel so it stays
-/// sharp on any screen. The texture is centred on mid-grey, so it adds
+/// sharp on any screen. Used on the Bubble Shooter hills, the Number Race
+/// track and the level maps. The texture is centred on mid-grey, so it adds
 /// felt grain without lightening or darkening the hill colours overall.
 class FeltGrassTexture extends StatefulWidget {
   const FeltGrassTexture({super.key});
 
   static const _grassTexture =
-      'assets/games/bubble_shooter/background/grass_felt.jpg';
+      'assets/games/bubble_shooter/background/grass_felt_tile.jpg';
 
   @override
   State<FeltGrassTexture> createState() => _FeltGrassTextureState();
@@ -76,13 +77,15 @@ class _FeltGrassTexturePainter extends CustomPainter {
         ..filterQuality = FilterQuality.medium
         ..shader = ImageShader(
           image,
-          TileMode.mirror,
-          TileMode.mirror,
+          TileMode.repeated,
+          TileMode.repeated,
           Matrix4.diagonal3Values(scale, scale, 1).storage,
+          filterQuality: FilterQuality.medium,
         ),
     );
   }
 
   @override
-  bool shouldRepaint(_FeltGrassTexturePainter old) => old.image != image;
+  bool shouldRepaint(_FeltGrassTexturePainter old) =>
+      old.image != image || old.scale != scale;
 }

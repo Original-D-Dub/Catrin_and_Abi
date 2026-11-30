@@ -15,6 +15,7 @@ import '../../../shared/widgets/sign_system_toggle.dart';
 import '../models/home_game_entry.dart';
 import '../widgets/profile_dot.dart';
 import '../../profile/providers/profile_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Home screen displaying game selection tiles.
 ///
@@ -127,11 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
         fit: StackFit.expand,
         children: [
           // Background image
-          Positioned.fill(
-            child: Image.asset(
-              'assets/backgrounds/background_purple.png',
-              fit: BoxFit.cover,
-            ),
+          const Positioned.fill(
+            child: DecoratedBox(decoration: LogoTileDecoration.purple()),
           ),
 
           // Content

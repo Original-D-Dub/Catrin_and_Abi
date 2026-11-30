@@ -13,6 +13,7 @@ import '../../../shared/widgets/sign_system_toggle.dart';
 import '../models/home_game_entry.dart';
 import '../widgets/profile_dot.dart';
 import '../../profile/providers/profile_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Welsh-language home screen showing Welsh games.
 class WelshHomeScreen extends StatelessWidget {
@@ -79,11 +80,8 @@ class WelshHomeScreen extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/backgrounds/background_purple.png',
-              fit: BoxFit.cover,
-            ),
+          const Positioned.fill(
+            child: DecoratedBox(decoration: LogoTileDecoration.purple()),
           ),
           SafeArea(
             child: Padding(

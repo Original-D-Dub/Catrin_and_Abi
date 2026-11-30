@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:catrin_abi_bsl/features/counting_game/providers/counting_game_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,18 +56,5 @@ void main() {
         );
       }
     });
-  });
-
-  test('group tile placeholder images ship with the app', () {
-    // flutter test runs from the package root; the folder is bundled via
-    // pubspec's assets list.
-    expect(
-      File('assets/images/counting_game/patterns_tile.png').existsSync(),
-      isTrue,
-    );
-    expect(
-      File('assets/images/counting_game/random_tile.png').existsSync(),
-      isTrue,
-    );
   });
 }

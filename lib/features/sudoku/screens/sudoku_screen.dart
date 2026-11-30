@@ -14,6 +14,7 @@ import '../../../shared/widgets/level_select_screen.dart';
 import '../../bsl_maths/widgets/bsl_number_display.dart';
 import '../models/sudoku_models.dart';
 import '../providers/sudoku_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 class SudokuScreen extends StatelessWidget {
   final String locale;
@@ -135,12 +136,9 @@ class _SudokuBodyState extends State<_SudokuBody> {
           body: Stack(
             children: [
               // ── Background ───────────────────────────────────────────────
-              Positioned.fill(
-                child: Image.asset(
-                  'assets/backgrounds/felt-background.jpg',
-                  fit: BoxFit.cover,
-                ),
-              ),
+              const Positioned.fill(
+          child: DecoratedBox(decoration: LogoTileDecoration()),
+        ),
 
               // ── All content sits inside SafeArea ─────────────────────────
               SafeArea(

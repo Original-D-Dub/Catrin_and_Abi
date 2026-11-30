@@ -1,6 +1,7 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/felt_grass_texture.dart';
+import '../../../shared/widgets/felt_sky_decoration.dart';
 
 const String _dir = 'assets/games/bubble_shooter/background';
 
@@ -52,12 +53,8 @@ class BubbleShooterBackground extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.hardEdge,
             children: [
-              Positioned.fill(
-                child: Image.asset(
-                  '$_dir/sky_felt.jpg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
+              const Positioned.fill(
+                child: DecoratedBox(decoration: FeltSkyDecoration()),
               ),
               placed('tree_small.png', left: -0.02, bottom: 0.37, width: 0.21),
               Positioned.fill(
@@ -73,7 +70,7 @@ class BubbleShooterBackground extends StatelessWidget {
                 Positioned.fill(
                   child: ClipPath(
                     clipper: _PathClipper(hill),
-                    child: const GrassTexture(),
+                    child: const FeltGrassTexture(),
                   ),
                 ),
               placed('tree_large.png', left: 0.82, bottom: 0.26, width: 0.36),
@@ -111,91 +108,6 @@ class BubbleShooterBackground extends StatelessWidget {
       ..lineTo(w, h)
       ..close();
   }
-}
-
-/// Tiles the felt grass texture over whatever is beneath it with
-/// [BlendMode.overlay], one texture pixel per device pixel so it stays sharp
-/// on any screen. The texture is centred on mid-grey, so it adds felt grain
-/// without lightening or darkening the hill colours overall.
-class GrassTexture extends StatefulWidget {
-  const GrassTexture({super.key});
-
-  static const _grassTexture = '$_dir/grass_felt.jpg';
-
-  @override
-  State<GrassTexture> createState() => _GrassTextureState();
-}
-
-class _GrassTextureState extends State<GrassTexture> {
-  ImageStream? _stream;
-  ImageInfo? _image;
-  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
-    if (!mounted) return;
-    setState(() {
-      _image?.dispose();
-      _image = info;
-    });
-  }, onError: (error, _) => debugPrint('Grass texture failed to load: $error'));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final stream = const AssetImage(
-      GrassTexture._grassTexture,
-    ).resolve(createLocalImageConfiguration(context));
-    if (stream.key != _stream?.key) {
-      _stream?.removeListener(_listener);
-      _stream = stream..addListener(_listener);
-    }
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final image = _image?.image;
-    if (image == null) return const SizedBox.shrink();
-    return CustomPaint(
-      painter: _GrassTexturePainter(
-        image,
-        1 / MediaQuery.devicePixelRatioOf(context),
-      ),
-    );
-  }
-}
-
-class _GrassTexturePainter extends CustomPainter {
-  _GrassTexturePainter(this.image, this.scale);
-
-  final ui.Image image;
-
-  /// Logical pixels per texture pixel.
-  final double scale;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..blendMode = BlendMode.overlay
-        ..filterQuality = FilterQuality.medium
-        ..shader = ImageShader(
-          image,
-          TileMode.mirror,
-          TileMode.mirror,
-          Matrix4.diagonal3Values(scale, scale, 1).storage,
-        ),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GrassTexturePainter old) =>
-      old.image != image || old.scale != scale;
 }
 
 class _HillsPainter extends CustomPainter {

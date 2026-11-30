@@ -17,6 +17,7 @@ import 'button.dart';
 import 'falling_confetti_layer.dart';
 import 'paper_texture_overlay.dart';
 import 'sign_in_banner_button.dart';
+import 'success_trophy_animation.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Score line variants
@@ -102,6 +103,11 @@ class GameSuccessOverlay extends StatefulWidget {
   /// middle of the overlay.
   final String? imageAsset;
 
+  /// Shows the default [SuccessTrophyAnimation] (rotating light beams and
+  /// a pulsing trophy for [locale]) in the centre slot, in place of
+  /// [imageAsset].
+  final bool trophyAnimation;
+
   // ── background image ──────────────────────────────────────────────────────
   /// Optional full-screen background image. When provided the solid colour
   /// is replaced and [extraContent] moves into the expanded centre slot so
@@ -132,6 +138,15 @@ class GameSuccessOverlay extends StatefulWidget {
   /// when the player's racer came third, matching [headingOverride].
   final String? successAudioNameOverride;
 
+  /// Optional SFX (path relative to `assets/audio/`) played to completion
+  /// before the spoken success message — e.g. Bubble Pop's completion jingle.
+  final String? preSuccessSfx;
+
+  /// Longest wait for [preSuccessSfx] before the spoken message starts —
+  /// keep it just above the clip's length (Android never reports
+  /// completion, so the wait always runs this long there).
+  final Duration preSuccessSfxTimeout;
+
   // ── localization ─────────────────────────────────────────────────────────
   /// UI locale ('en' or 'cy') used for all displayed text.
   final String locale;
@@ -152,12 +167,15 @@ class GameSuccessOverlay extends StatefulWidget {
     this.personalBest,
     this.personalBestSuffix = '',
     this.imageAsset,
+    this.trophyAnimation = false,
     this.backgroundImage,
     this.headingOverride,
     this.extraContent,
     this.centerExtraContent = false,
     this.gameId,
     this.successAudioNameOverride,
+    this.preSuccessSfx,
+    this.preSuccessSfxTimeout = const Duration(seconds: 4),
     this.locale = 'en',
   });
 
@@ -214,11 +232,21 @@ class _GameSuccessOverlayState extends State<GameSuccessOverlay>
   @override
   void initState() {
     super.initState();
-    Future<void> audioChain = AudioService.playSuccess(
-      widget.gameId ?? '',
-      locale: widget.locale,
-      messageName: _successAudioName(),
-    );
+    final preSfx = widget.preSuccessSfx;
+    Future<void> audioChain = (preSfx != null
+            ? AudioService.playSfxAndWait(
+                preSfx,
+                timeout: widget.preSuccessSfxTimeout,
+              )
+            : Future<void>.value())
+        .then((_) {
+      if (!mounted) return null;
+      return AudioService.playSuccess(
+        widget.gameId ?? '',
+        locale: widget.locale,
+        messageName: _successAudioName(),
+      );
+    });
 
     // Spoken score readout (e.g. "You did it in 42 moves!") once the
     // success chime finishes.
@@ -751,6 +779,11 @@ class _GameSuccessOverlayState extends State<GameSuccessOverlay>
                                     ),
                                   )
                                 : const SizedBox.shrink())
+                          : widget.trophyAnimation
+                          ? SuccessTrophyAnimation(
+                              locale: widget.locale,
+                              play: _visible,
+                            )
                           : (widget.imageAsset != null
                                 ? Padding(
                                     padding: const EdgeInsets.symmetric(

@@ -19,6 +19,7 @@ import '../../bubble_shooter/widgets/map_dialogs.dart';
 import '../providers/more_or_less_provider.dart';
 import '../services/more_or_less_map_prefs.dart';
 import '../widgets/symbol_card.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 class MoreOrLessScreen extends StatefulWidget {
   final String locale;
@@ -144,14 +145,7 @@ class _MoreOrLessScreenState extends State<MoreOrLessScreen> {
             // The level map paints its own felt meadow.
             decoration: provider.showLevelSelect
                 ? const BoxDecoration(color: _meadowGreen)
-                : const BoxDecoration(
-                    image: DecorationImage(
-                      image: AssetImage(
-                        'assets/backgrounds/felt-background.jpg',
-                      ),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                : const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -285,7 +279,7 @@ class _MoreOrLessScreenState extends State<MoreOrLessScreen> {
     }
     setState(() => _openedChests = {..._openedChests, level});
     _mapPrefs.recordChestOpened(level);
-    AudioService.playCorrect('more_or_less');
+    AudioService.playOpenChest();
     await showSymbolCardWon(context, card: card, localizer: localizer);
   }
 

@@ -1,6 +1,3 @@
-import 'dart:math';
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -21,12 +18,14 @@ import '../../../features/home/models/home_game_entry.dart'
     show gameGridTileHeight;
 import '../../../shared/widgets/level_select_screen.dart';
 import '../../../shared/widgets/level_transition_overlay.dart';
+import '../../../shared/widgets/paper_texture_overlay.dart';
 import '../../../shared/widgets/torn_paper_panel.dart';
 import '../../bsl_maths/widgets/bsl_number_display.dart';
 import '../../../shared/widgets/champion_rosette.dart';
 import '../../bsl_maths/widgets/champion_mode_explainer.dart';
 import '../../bsl_maths/widgets/champion_mode_unlocked_banner.dart';
 import '../providers/counting_game_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// The two level groups shown as tiles on the choose-a-level screen.
 /// Patterns lists canonical levels 1-6; Random lists canonical 7-13
@@ -36,8 +35,8 @@ enum _LevelGroup { patterns, random }
 /// Main screen for the Counting Game.
 ///
 /// Each game has 5 rounds. Each round shows a collection of dots and asks
-/// one or more questions (single-colour levels just ask the total; two-colour
-/// levels ask colour A count, colour B count, then total). The player taps
+/// one or more questions (one-group levels just ask the total; two-group
+/// levels ask group A's count, group B's count, then total). The player taps
 /// one of three BSL number buttons. Wrong answers are greyed out; correct
 /// answers advance the question. Answering every round's questions wins.
 class CountingGameScreen extends StatefulWidget {
@@ -71,6 +70,12 @@ class _CountingGameScreenState extends State<CountingGameScreen>
   /// returns from gameplay so the player lands back on their group's
   /// level list.
   _LevelGroup? _selectedGroup;
+
+  /// Opens the Patterns or Random level group, with the select sound.
+  void _selectGroup(_LevelGroup group) {
+    AudioService.playSfxAndWait('counting_game/counting-select.mp3');
+    setState(() => _selectedGroup = group);
+  }
 
   @override
   void initState() {
@@ -120,7 +125,12 @@ class _CountingGameScreenState extends State<CountingGameScreen>
       Future.delayed(const Duration(milliseconds: 150), () {
         if (mounted) HapticFeedback.mediumImpact();
       });
-      AudioService.playWrong('counting_game');
+      AudioService.playWrong(
+        'counting_game',
+        sfx: provider.isRandomLevel
+            ? 'counting_game/random-wrong.mp3'
+            : 'counting_game/pattern-wrong.mp3',
+      );
       setState(() => _isWaiting = true);
       final wrongDelay = provider.isTimedLevel
           ? const Duration(milliseconds: 500)
@@ -155,14 +165,7 @@ class _CountingGameScreenState extends State<CountingGameScreen>
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(
-                  'assets/backgrounds/felt-background.jpg',
-                ),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             child: Stack(
               children: [
                 SafeArea(
@@ -208,6 +211,8 @@ class _CountingGameScreenState extends State<CountingGameScreen>
                   Positioned.fill(
                     child: GameSuccessOverlay(
                       gameId: 'counting_game',
+                      locale: widget.locale,
+                      trophyAnimation: true,
                       scoreStyle: SuccessScoreStyle.youScored,
                       score: provider.score,
                       showPersonalBest: true,
@@ -336,20 +341,16 @@ class _CountingGameScreenState extends State<CountingGameScreen>
                     const SizedBox(height: AppSizes.spacingMedium),
                     _GroupTile(
                       title: localizer('counting_game.group.patterns'),
-                      image: (textRect) =>
-                          _CornerPatternsTileImage(textRect: textRect),
+                      textureOffset: const Offset(0.2, 0.3),
                       height: tileHeight,
-                      onTap: () =>
-                          setState(() => _selectedGroup = _LevelGroup.patterns),
+                      onTap: () => _selectGroup(_LevelGroup.patterns),
                     ),
                     const SizedBox(height: AppSizes.spacingMedium),
                     _GroupTile(
                       title: localizer('counting_game.group.random'),
-                      image: (textRect) =>
-                          _RandomPicturesTileImage(textRect: textRect),
+                      textureOffset: const Offset(0.8, 0.7),
                       height: tileHeight,
-                      onTap: () =>
-                          setState(() => _selectedGroup = _LevelGroup.random),
+                      onTap: () => _selectGroup(_LevelGroup.random),
                     ),
                   ],
                 ),
@@ -484,11 +485,19 @@ class _CountingGameScreenState extends State<CountingGameScreen>
           ),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
-            // Solid white paper with torn edges; keyed per question so
-            // each new question gets a fresh tear.
+            // Textured white paper with torn edges; keyed per question so
+            // each new question gets a fresh tear and its own patch of
+            // texture.
             child: TornPaperPanel(
               key: ValueKey(
                 '${provider.roundNumber}-${provider.currentQuestionType}',
+              ),
+              texture: PaperTextureOverlay(
+                textureOffset: _questionTextureOffset(
+                  provider.roundNumber * QuestionType.values.length +
+                      provider.currentQuestionType.index,
+                ),
+                blendMode: BlendMode.srcATop,
               ),
               child: Container(
                 width: double.infinity,
@@ -598,6 +607,15 @@ class _CountingGameScreenState extends State<CountingGameScreen>
     );
   }
 
+  /// Spreads the question boxes' texture windows across the paper image:
+  /// golden-ratio steps give each question a distinct, well-separated
+  /// (x, y) fraction — the same spread as the level select tiles.
+  static Offset _questionTextureOffset(int index) {
+    const phi = 0.6180339887;
+    const phi2 = 0.7548776662;
+    return Offset((0.31 + index * phi) % 1.0, (0.57 + index * phi2) % 1.0);
+  }
+
   String _questionText(
     QuestionType type,
     DotColourPair colours,
@@ -617,12 +635,12 @@ class _CountingGameScreenState extends State<CountingGameScreen>
         ? splitFivesNameA
         : colours.usesNumberColours
         ? numberColourNames[round.countA]!
-        : colours.nameA;
+        : colours.nameA!;
     final String nameB = colours.isSplitFives(round)
         ? splitFivesNameB
         : colours.usesNumberColours
         ? numberColourNames[round.countB]!
-        : colours.nameB;
+        : colours.nameB!;
 
     // 5 + 5 on "Add to 10": "How many light/dark yellow dots are there?".
     if (colours.isSplitFives(round) && type != QuestionType.total) {
@@ -642,7 +660,7 @@ class _CountingGameScreenState extends State<CountingGameScreen>
           'counting_game.question_colour',
         ).replaceAll('{colour}', localizer('counting_game.colour.$nameB'));
       case QuestionType.total:
-        return colours.singleColour
+        return colours.singleGroup
             ? localizer(
                 'counting_game.question_total_single',
               ).replaceAll('{colour}', localizer('counting_game.colour.$nameA'))
@@ -670,7 +688,7 @@ class _CountingGameScreenState extends State<CountingGameScreen>
       };
     }
     final object = '$base.${objectA.name}';
-    if (colours.singleColour || colours.usesNumberColours) {
+    if (colours.singleGroup || colours.usesNumberColours) {
       return localizer('$object.total');
     }
     return switch (type) {
@@ -782,7 +800,7 @@ class _DotPlayArea extends StatelessWidget {
               ? (i < round.countA ? splitFivesColourA : splitFivesColourB)
               : colours.usesNumberColours
               ? numberColours[i < round.countA ? round.countA : round.countB]!
-              : (i < round.countA ? colours.colorA : colours.colorB);
+              : (i < round.countA ? colours.colorA! : colours.colorB!);
 
           dots.add(
             Positioned(
@@ -1049,9 +1067,10 @@ class _BslAnswerRow extends StatelessWidget {
 class _GroupTile extends StatelessWidget {
   final String title;
 
-  /// Builds the tile's picture, given where the title sits (in the
-  /// picture's own coordinates) so it can keep clear of it.
-  final Widget Function(Rect textRect) image;
+  /// Which patch of the paper texture this tile shows (see
+  /// [PaperTextureOverlay.textureOffset]), so the two tiles don't look
+  /// identical.
+  final Offset textureOffset;
 
   /// Tile height — pass [gameGridTileHeight] so the tile matches the
   /// home screens' trail banner tile.
@@ -1060,7 +1079,7 @@ class _GroupTile extends StatelessWidget {
 
   const _GroupTile({
     required this.title,
-    required this.image,
+    required this.textureOffset,
     required this.height,
     required this.onTap,
   });
@@ -1078,430 +1097,53 @@ class _GroupTile extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: TornPaperPanel(
+        texture: PaperTextureOverlay(
+          textureOffset: textureOffset,
+          blendMode: BlendMode.srcATop,
+        ),
         child: SizedBox(
           width: double.infinity,
           height: height,
-          child: LayoutBuilder(
-            builder: (context, constraints) => Stack(
-              fit: StackFit.expand,
-              children: [
-                image(
-                  _textRect(
-                    context,
-                    titleStyle,
-                    Size(constraints.maxWidth, constraints.maxHeight),
-                  ),
-                ),
-                // Beams of light radiating from behind the title, over the
-                // picture, so the title stands out.
-                const IgnorePointer(
-                  child: CustomPaint(painter: _RadialFlarePainter()),
-                ),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSizes.paddingSmall,
-                    ),
-                    // Shrinks to fit on one line rather than wrapping (the
-                    // Welsh may be longer).
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Stack(
-                        children: [
-                          // As on the success page: a dark-blue 2px stroke and
-                          // solid drop shadow (2px right, 4px down) behind the
-                          // fill — here light blue rather than white, on white paper.
-                          Text(
-                            title,
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            style: titleStyle.copyWith(
-                              foreground: Paint()
-                                ..style = PaintingStyle.stroke
-                                ..strokeWidth = 2
-                                ..color = _darkBlue,
-                              shadows: const [
-                                Shadow(color: _darkBlue, offset: Offset(2, 4)),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            title,
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            style: titleStyle.copyWith(
-                              color: AppColors.catrinBlue,
-                            ),
-                          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.paddingSmall,
+              ),
+              // Shrinks to fit on one line rather than wrapping (the
+              // Welsh may be longer).
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Stack(
+                  children: [
+                    // As on the success page: a dark-blue 2px stroke and
+                    // solid drop shadow (2px right, 4px down) behind the
+                    // fill — here light blue rather than white, on white paper.
+                    Text(
+                      title,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: titleStyle.copyWith(
+                        foreground: Paint()
+                          ..style = PaintingStyle.stroke
+                          ..strokeWidth = 2
+                          ..color = _darkBlue,
+                        shadows: const [
+                          Shadow(color: _darkBlue, offset: Offset(2, 4)),
                         ],
                       ),
                     ),
-                  ),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: titleStyle.copyWith(color: AppColors.catrinBlue),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// Space kept clear around the title.
-  static const double _textClearance = 8;
-
-  /// The title's box within a tile of [size], plus [_textClearance] — the
-  /// title's laid-out size (scaled down as the FittedBox does when too
-  /// wide), grown by its drop shadow and centred.
-  Rect _textRect(BuildContext context, TextStyle style, Size size) {
-    final painter = TextPainter(
-      text: TextSpan(text: title, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final available = size.width - 2 * AppSizes.paddingSmall;
-    final fit = min(1.0, available / painter.width);
-    final width = painter.width * fit + 2;
-    final height = painter.height * fit + 4;
-    painter.dispose();
-    return Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: width + 2 * _textClearance,
-      height: height + 2 * _textClearance,
-    );
-  }
-}
-
-/// A radial flare: wedge-shaped beams of white light fanning out from the
-/// centre of the box, alternating long and short. Each beam widens as it
-/// goes out and fades to nothing at its tip, so the light is strongest at
-/// the centre.
-class _RadialFlarePainter extends CustomPainter {
-  const _RadialFlarePainter();
-
-  static const int _beams = 16;
-
-  /// Each beam's width at its tip, as a fraction of the gap between beam
-  /// centres (so 0.5 = beams and gaps the same width).
-  static const double _beamFraction = 0.5;
-
-  /// Length of the long beams relative to the box's half-diagonal; short
-  /// beams are [_shortFraction] of that.
-  static const double _lengthFraction = 1.1;
-  static const double _shortFraction = 0.7;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centre = size.center(Offset.zero);
-    final reach = (size.longestSide / 2) * _lengthFraction;
-    final step = 2 * pi / _beams;
-    final halfWidth = step * _beamFraction / 2;
-    for (var i = 0; i < _beams; i++) {
-      final length = i.isEven ? reach : reach * _shortFraction;
-      final angle = i * step - pi / 2;
-      Offset tip(double a) => centre + Offset(cos(a), sin(a)) * length;
-      final beam = Path()
-        ..moveTo(centre.dx, centre.dy)
-        ..lineTo(tip(angle - halfWidth).dx, tip(angle - halfWidth).dy)
-        ..lineTo(tip(angle + halfWidth).dx, tip(angle + halfWidth).dy)
-        ..close();
-      canvas.drawPath(
-        beam,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              Colors.white.withValues(alpha: 0.95),
-              Colors.white.withValues(alpha: 0.45),
-              Colors.white.withValues(alpha: 0),
-            ],
-            stops: const [0, 0.35, 1],
-          ).createShader(Rect.fromCircle(center: centre, radius: length)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RadialFlarePainter oldDelegate) => false;
-}
-
-/// A white radial gradient from the box's centre: 80% opaque at the
-/// centre, fading to transparent at a radius of half the box's height, so
-/// it just reaches the top and bottom edges.
-class _CentreWashPainter extends CustomPainter {
-  const _CentreWashPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final circle = Rect.fromCircle(
-      center: size.center(Offset.zero),
-      radius: size.height / 2,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.8),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(circle),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CentreWashPainter oldDelegate) => false;
-}
-
-/// Stretches a [RadialGradient] — a circle sized to [rect]'s shortest side
-/// — horizontally or vertically to fill [rect] as an oval.
-class _StretchToRect extends GradientTransform {
-  final Rect rect;
-
-  const _StretchToRect(this.rect);
-
-  @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
-    final shortest = rect.shortestSide;
-    final centre = rect.center;
-    return Matrix4.identity()
-      ..translateByDouble(centre.dx, centre.dy, 0, 1)
-      ..scaleByDouble(rect.width / shortest, rect.height / shortest, 1, 1)
-      ..translateByDouble(-centre.dx, -centre.dy, 0, 1);
-  }
-}
-
-/// The Patterns tile's image: die-face dot patterns (1-5) in the four
-/// corners, plus one top centre and one bottom centre, each in its
-/// in-game number colour (see [numberColours]), sized off the space
-/// around the title in the middle. The numbers are picked at random once
-/// per visit to the screen, so the tile changes each time but doesn't
-/// reshuffle on rebuild.
-class _CornerPatternsTileImage extends StatefulWidget {
-  /// The title's box, which sets the patterns' size.
-  final Rect textRect;
-
-  const _CornerPatternsTileImage({required this.textRect});
-
-  @override
-  State<_CornerPatternsTileImage> createState() =>
-      _CornerPatternsTileImageState();
-}
-
-class _CornerPatternsTileImageState extends State<_CornerPatternsTileImage> {
-  /// Gap between each pattern and the tile's edges.
-  static const double _inset = 12;
-
-  /// Colour for 1's dot in place of the game's white — a mid green,
-  /// darker than 3's light green so the two stay distinct.
-  static const Color _oneColour = Color(0xFF43A047);
-
-  /// Four different numbers, 1-5, for the corners (top-left, top-right,
-  /// bottom-left, bottom-right), then any number 1-5 for each of top
-  /// centre and bottom centre.
-  late final List<int> _counts = () {
-    final random = Random();
-    return [
-      ...([1, 2, 3, 4, 5]..shuffle(random)).take(4),
-      random.nextInt(5) + 1,
-      random.nextInt(5) + 1,
-    ];
-  }();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final h = constraints.maxHeight;
-        final text = widget.textRect;
-        // Base size: the biggest square that clears the title, sitting
-        // wholly above/below it or wholly beside it. Patterns are drawn at
-        // twice that, so they may overlap the title, but capped so none of
-        // the six overlap each other: two rows fit the height, and three
-        // across (corner, centre, corner) fit the width.
-        final aboveOrBelow = min(text.top, h - text.bottom) - _inset;
-        final beside = min(text.left, w - text.right) - _inset;
-        final face = min<double>(
-          2 * max(aboveOrBelow, beside),
-          min((h - _inset * 3) / 2, (w - _inset * 4) / 3),
-        );
-        if (face <= 0) return const SizedBox.shrink();
-        final radius = face * 0.11;
-        final centreX = (w - face) / 2;
-        final bottomY = h - _inset - face;
-        // (top-left of the pattern's square, number of dots)
-        final patterns = [
-          (const Offset(_inset, _inset), _counts[0]),
-          (Offset(centreX, _inset), _counts[4]),
-          (Offset(w - _inset - face, _inset), _counts[1]),
-          (Offset(_inset, bottomY), _counts[2]),
-          (Offset(centreX, bottomY), _counts[5]),
-          (Offset(w - _inset - face, bottomY), _counts[3]),
-        ];
-        return Stack(
-          children: [
-            for (final (corner, count) in patterns)
-              for (final p in dicePatternPipPixelPositions(count, face, face))
-                Positioned(
-                  left: corner.dx + p.dx - radius,
-                  top: corner.dy + p.dy - radius,
-                  child: Container(
-                    width: radius * 2,
-                    height: radius * 2,
-                    // Each number in its in-game colour, except 1: the game's
-                    // white would vanish on the white paper, so it's green.
-                    decoration: BoxDecoration(
-                      color: count == 1 ? _oneColour : numberColours[count],
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// The Random tile's image: a scatter of pictures of the things the Random
-/// levels count (balloons, candles, hats, …), laid out like the old
-/// circle placeholder. Pictures are drawn at random from every
-/// [CountingObject]'s images, without repeats, once per visit to the
-/// screen — so the tile changes each time but doesn't reshuffle on rebuild.
-class _RandomPicturesTileImage extends StatefulWidget {
-  /// The title's box: the pictures are softly blurred behind it.
-  final Rect textRect;
-
-  const _RandomPicturesTileImage({required this.textRect});
-
-  @override
-  State<_RandomPicturesTileImage> createState() =>
-      _RandomPicturesTileImageState();
-}
-
-class _RandomPicturesTileImageState extends State<_RandomPicturesTileImage> {
-  /// How much bigger each picture is drawn than its spot's radius.
-  static const double _pictureScale = 1.4;
-
-  /// Strength of the blur behind the title, and how far past the title's
-  /// box it fades out.
-  static const double _blurSigma = 6;
-  static const double _blurFeather = 24;
-
-  /// Layout size the [_spots] are measured in; scaled to cover the tile the
-  /// way [BoxFit.cover] would.
-  static const Size _layoutSize = Size(640, 400);
-
-  /// Centre (x, y) and radius of each picture, in [_layoutSize] pixels —
-  /// packed densely so pictures overlap, and the title sits on top of them.
-  static const List<(double, double, double)> _spots = [
-    (60, 55, 40),
-    (185, 70, 36),
-    (300, 45, 42),
-    (420, 75, 38),
-    (540, 50, 40),
-    (620, 95, 30),
-    (30, 190, 30),
-    (110, 165, 44),
-    (235, 180, 38),
-    (350, 150, 46),
-    (470, 185, 40),
-    (585, 200, 42),
-    (70, 300, 40),
-    (190, 285, 46),
-    (310, 310, 38),
-    (430, 290, 44),
-    (555, 315, 38),
-    (130, 375, 34),
-    (260, 385, 30),
-    (380, 380, 36),
-    (500, 385, 32),
-    (620, 370, 30),
-  ];
-
-  late final List<String> _pictures;
-
-  @override
-  void initState() {
-    super.initState();
-    final random = Random();
-    final pool = [
-      for (final object in CountingObject.values)
-        for (final file in object.images)
-          'assets/images/counting_game/${object.name}/$file',
-    ]..shuffle(random);
-    _pictures = [for (var i = 0; i < _spots.length; i++) pool[i % pool.length]];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Transparent, so the tile's white paper shows through.
-    return SizedBox.expand(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final scale = max(
-            constraints.maxWidth / _layoutSize.width,
-            constraints.maxHeight / _layoutSize.height,
-          );
-          final dx = (constraints.maxWidth - _layoutSize.width * scale) / 2;
-          final dy = (constraints.maxHeight - _layoutSize.height * scale) / 2;
-          final rects = [
-            for (final (x, y, r) in _spots)
-              Rect.fromCircle(
-                center: Offset(dx + x * scale, dy + y * scale),
-                radius: r * _pictureScale * scale,
-              ),
-          ];
-          final pictures = Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              for (var i = 0; i < _spots.length; i++)
-                // Leave out pictures the left or right edge would cut off.
-                if (rects[i].left >= 0 &&
-                    rects[i].right <= constraints.maxWidth)
-                  Positioned.fromRect(
-                    rect: rects[i],
-                    child: Image.asset(_pictures[i], fit: BoxFit.contain),
-                  ),
-            ],
-          );
-          // Soft blur behind the title: a blurred copy of the pictures on
-          // top, faded out by an oval mask around the title, so the blur
-          // is strongest behind the text and melts into the sharp pictures
-          // with no hard edge.
-          final blurArea = widget.textRect.inflate(_blurFeather);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              pictures,
-              ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (_) => RadialGradient(
-                  colors: const [
-                    Colors.white,
-                    Colors.white,
-                    Colors.transparent,
-                  ],
-                  stops: const [0, 0.55, 1],
-                  // Stretch the circle into an oval matching the title.
-                  transform: _StretchToRect(blurArea),
-                ).createShader(blurArea),
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(
-                    sigmaX: _blurSigma,
-                    sigmaY: _blurSigma,
-                  ),
-                  child: pictures,
-                ),
-              ),
-              // White wash over the pictures: 80% at the centre, fading to
-              // nothing where it reaches the top and bottom edges.
-              const IgnorePointer(
-                child: CustomPaint(painter: _CentreWashPainter()),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

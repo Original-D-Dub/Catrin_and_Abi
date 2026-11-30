@@ -29,6 +29,7 @@ import '../widgets/bingo_tile.dart';
 import '../widgets/called_letter_display.dart';
 import '../widgets/caller_view.dart';
 import '../widgets/winner_fireworks.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the Letter Bingo game.
 ///
@@ -218,12 +219,7 @@ class _LetterBingoScreenState extends State<LetterBingoScreen>
                 )
               : null,
           body: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage('assets/backgrounds/felt-background.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
+            decoration: const LogoTileDecoration(),
             // The game is best played landscape — in portrait a
             // RotateDeviceOverlay replaces it (level select works either
             // way), matching BSL Number Builder.

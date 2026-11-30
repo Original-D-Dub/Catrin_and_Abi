@@ -225,18 +225,18 @@ class AssetPaths {
 
   /// Ascending chime for correct letter collection
   static const String letterQuestCorrect =
-      '$_letterQuestAudio/collect_correct.wav';
+      '$_letterQuestAudio/collect_correct.mp3';
 
   /// Descending buzz for wrong letter collection
-  static const String letterQuestWrong = '$_letterQuestAudio/collect_wrong.wav';
+  static const String letterQuestWrong = '$_letterQuestAudio/collect_wrong.mp3';
 
   /// Arpeggio for word completion
   static const String letterQuestWordComplete =
-      '$_letterQuestAudio/word_complete.wav';
+      '$_letterQuestAudio/word_complete.mp3';
 
   /// Fanfare for game completion
   static const String letterQuestGameComplete =
-      '$_letterQuestAudio/game_complete.wav';
+      '$_letterQuestAudio/game_complete.mp3';
 
   // -------------------------
   // Word Thumbnails (3-letter CVC word images)

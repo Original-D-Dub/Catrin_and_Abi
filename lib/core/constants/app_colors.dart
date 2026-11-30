@@ -132,6 +132,9 @@ class AppColors {
   /// maths game background - brand colour
   static const Color mathBackground = Color(0xFF3bc4fe);
 
+  /// Home screen background - brand purple
+  static const Color homeBackground = Color(0xFF7D00DC);
+
   /// Color assignments for all letters a-z used in card matching levels.
   /// Each letter has a distinct color to help children match pairs.
   static const Map<String, Color> letterPairColors = {

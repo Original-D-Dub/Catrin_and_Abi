@@ -12,6 +12,7 @@ import '../../../shared/widgets/game_success_overlay.dart';
 import '../../../shared/widgets/level_select_screen.dart';
 import '../models/word_whirl_models.dart';
 import '../providers/word_whirl_provider.dart';
+import '../../../shared/widgets/logo_tile_background.dart';
 
 class WordWhirlScreen extends StatelessWidget {
   const WordWhirlScreen({super.key});
@@ -33,13 +34,7 @@ class WordWhirlScreen extends StatelessWidget {
               : null,
           body: Container(
             decoration: provider.showLevelSelect
-                ? const BoxDecoration(
-                    image: DecorationImage(
-                      image: AssetImage(
-                          'assets/backgrounds/felt-background.jpg'),
-                      fit: BoxFit.cover,
-                    ),
-                  )
+                ? const LogoTileDecoration()
                 : const BoxDecoration(color: Color(0xFF1A237E)),
             child: SafeArea(
               child: provider.showLevelSelect

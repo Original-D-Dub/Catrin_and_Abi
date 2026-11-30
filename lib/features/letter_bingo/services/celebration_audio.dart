@@ -12,16 +12,27 @@ class CelebrationAudio {
   /// Triple-impact haptic for the win moment.
   void hapticSuccess() => AudioService.hapticSuccess();
 
-  /// The recorded "Bingo!" clip for [locale].
-  Future<void> playBingo({String locale = 'en'}) =>
-      AudioService.playBingoCelebration(locale: locale);
+  /// The level-complete jingle, then the recorded "Bingo!" clip for [locale].
+  Future<void> playBingo({String locale = 'en'}) async {
+    await AudioService.playSfxAndWait(
+      'bingo/bingo-complete.mp3',
+      timeout: const Duration(milliseconds: 4000),
+    );
+    await AudioService.playBingoCelebration(locale: locale);
+  }
 
-  /// The "You have a (new) friend" clip announced before the animal's name.
+  /// A friend jingle (new or returning), then the "You have a (new) friend"
+  /// clip announced before the animal's name.
   Future<void> playFriendGreeting({
     required bool isNew,
     String locale = 'en',
-  }) =>
-      AudioService.playFriendGreeting(isNew: isNew, locale: locale);
+  }) async {
+    await AudioService.playSfxAndWait(
+      isNew ? 'bingo/new-friend.mp3' : 'bingo/friend.mp3',
+      timeout: Duration(milliseconds: isNew ? 4500 : 2000),
+    );
+    await AudioService.playFriendGreeting(isNew: isNew, locale: locale);
+  }
 
   /// The recorded animal name, keyed by the animal's bingo letter.
   Future<void> playAnimalName(String letter) =>

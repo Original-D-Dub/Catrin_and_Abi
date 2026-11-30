@@ -111,8 +111,13 @@ class _BubbleWidgetState extends State<BubbleWidget>
           ),
         );
       },
-      child: GestureDetector(
-        onTap: widget.onTap,
+      // Registers on pointer *down* rather than a completed tap: a tap only
+      // fires on pointer up, by which time a moving bubble may have floated
+      // off screen (disposing this widget and dropping the tap), and young
+      // players often press and hold or slide their finger slightly, which
+      // cancels a tap gesture.
+      child: Listener(
+        onPointerDown: (_) => widget.onTap(),
         // Clips both painting and hit-testing to the circle, so taps in the
         // transparent corners of the bounding square (outside the visible
         // bubble) don't register — and don't steal taps from a

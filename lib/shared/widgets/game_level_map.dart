@@ -4,9 +4,11 @@ import 'dart:ui' as ui show lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../services/audio_service.dart';
 import 'button.dart';
 import 'felt_grass_texture.dart';
 import 'treasure_chest.dart';
+import 'felt_sky_decoration.dart';
 
 export 'treasure_chest.dart' show ChestState;
 
@@ -34,6 +36,25 @@ class MapScenery {
     this.nearLevel,
     this.towardCentre = 0.5,
   });
+
+  /// The meadow's stock decorations, sized so the trees stand clearly
+  /// taller and wider than the clump of daffodils. Shared by the default
+  /// scenery and any game that picks its own (e.g. Number Race).
+  static const MapScenery smallTree = MapScenery(
+    '$_sceneryDir/tree_small.png',
+    0.28,
+    aspectRatio: 0.95,
+  );
+  static const MapScenery largeTree = MapScenery(
+    '$_sceneryDir/tree_large.png',
+    0.36,
+    aspectRatio: 1.05,
+  );
+  static const MapScenery daffodils = MapScenery(
+    '$_sceneryDir/daffodils.png',
+    0.15,
+    aspectRatio: 0.71,
+  );
 }
 
 /// A pattern over a [MapSection]'s grass, on top of the felt texture.
@@ -108,6 +129,10 @@ class GameLevelMap extends StatefulWidget {
   /// is tapped.
   final ValueChanged<int> onLevelSelected;
 
+  /// SFX (relative to `assets/audio/`) played when a level is tapped.
+  /// Null uses [AudioService.defaultLevelSelectSfx].
+  final String? levelSelectSfx;
+
   /// Thumbnail image of the character marker standing at the player's next
   /// level, or null for no marker at all.
   final String? characterThumb;
@@ -168,6 +193,7 @@ class GameLevelMap extends StatefulWidget {
     required this.levelCount,
     required this.highestCompleted,
     required this.onLevelSelected,
+    this.levelSelectSfx,
     this.characterThumb,
     this.characterLabel,
     this.onCharacterTapped,
@@ -399,9 +425,9 @@ class _GameLevelMapState extends State<GameLevelMap>
     const skyHeight = 200.0;
     final decorations = <Widget>[];
     const defaults = [
-      MapScenery('$_sceneryDir/tree_small.png', 0.24),
-      MapScenery('$_sceneryDir/daffodils.png', 0.22),
-      MapScenery('$_sceneryDir/tree_large.png', 0.3),
+      MapScenery.smallTree,
+      MapScenery.daffodils,
+      MapScenery.largeTree,
     ];
     final pathSamples = widget.scatterScenery ? _samplePath(points) : null;
     final placed = <(Rect, String)>[];
@@ -498,11 +524,7 @@ class _GameLevelMapState extends State<GameLevelMap>
         right: 0,
         top: 0,
         height: skyHeight,
-        child: Image.asset(
-          '$_sceneryDir/sky_felt.jpg',
-          fit: BoxFit.cover,
-          alignment: Alignment.bottomCenter,
-        ),
+        child: const DecoratedBox(decoration: FeltSkyDecoration()),
       ),
       // Back hill along the horizon, under the sky's lower edge.
       Positioned(
@@ -740,7 +762,12 @@ class _GameLevelMapState extends State<GameLevelMap>
       enabled: _isUnlocked(level),
       label: widget.levelLabel(level),
       child: GestureDetector(
-        onTap: _isUnlocked(level) ? () => widget.onLevelSelected(level) : null,
+        onTap: _isUnlocked(level)
+            ? () {
+                AudioService.playLevelSelect(widget.levelSelectSfx);
+                widget.onLevelSelected(level);
+              }
+            : null,
         child: CustomPaint(
           painter: _CoinPainter(fill, glow: current),
           child: !_isUnlocked(level)

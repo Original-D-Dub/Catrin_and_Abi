@@ -4,6 +4,7 @@ import '../../core/constants/app_sizes.dart';
 import '../../core/localization/app_localizations.dart';
 import 'button.dart';
 import 'game_header_bar.dart';
+import 'logo_tile_background.dart';
 
 /// One slot in a [CollectionScreen] grid.
 ///
@@ -96,14 +97,7 @@ class CollectionScreen extends StatelessWidget {
     final collectedCount = items.where((i) => i.collected).length;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(
-              'assets/backgrounds/felt-background.jpg',
-            ),
-            fit: BoxFit.cover,
-          ),
-        ),
+        decoration: const LogoTileDecoration(),
         child: SafeArea(
           child: Column(
             children: [

@@ -8,11 +8,21 @@ import 'package:flutter/material.dart';
 /// edge shows a randomly chosen slice of a tall torn-edge image, so the
 /// paper looks a little different every time the panel is built fresh
 /// (give it a new key to get a new tear).
+///
+/// An optional [texture] is painted over the paper — torn edges included,
+/// clipped to the paper's own shape — and beneath [child].
 class TornPaperPanel extends StatefulWidget {
   /// Content shown on the white paper between the torn edges.
   final Widget child;
 
-  const TornPaperPanel({super.key, required this.child});
+  /// Painted over the whole sheet of paper but not past it: only where the
+  /// paper is, and fading out with the torn edges' soft alpha. It should
+  /// paint with [BlendMode.srcATop] — e.g.
+  /// `PaperTextureOverlay(blendMode: BlendMode.srcATop)` — so it tints the
+  /// paper without spilling onto the background behind the tears.
+  final Widget? texture;
+
+  const TornPaperPanel({super.key, required this.child, this.texture});
 
   @override
   State<TornPaperPanel> createState() => _TornPaperPanelState();
@@ -58,20 +68,30 @@ class _TornPaperPanelState extends State<TornPaperPanel> {
     ),
   );
 
+  static const ColorFilter _identity = ColorFilter.matrix(<double>[
+    1, 0, 0, 0, 0, //
+    0, 1, 0, 0, 0, //
+    0, 0, 1, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]);
+
   @override
   Widget build(BuildContext context) {
     // Narrow screens get the edges at 30% of their native width.
     final edgeScale = MediaQuery.sizeOf(context).width < 600 ? 0.3 : 1.0;
     final leftWidth = _leftEdgeWidth * edgeScale;
     final rightWidth = _rightEdgeWidth * edgeScale;
-    return Stack(
+    final padding = EdgeInsets.only(
+      left: leftWidth - _edgeOverlap,
+      right: rightWidth - _edgeOverlap,
+    );
+    final texture = widget.texture;
+    Widget paper = Stack(
+      fit: StackFit.expand,
       children: [
         Padding(
-          padding: EdgeInsets.only(
-            left: leftWidth - _edgeOverlap,
-            right: rightWidth - _edgeOverlap,
-          ),
-          child: ColoredBox(color: Colors.white, child: widget.child),
+          padding: padding,
+          child: const ColoredBox(color: Colors.white),
         ),
         Positioned(
           left: 0,
@@ -87,6 +107,20 @@ class _TornPaperPanelState extends State<TornPaperPanel> {
           width: rightWidth,
           child: _paperEdge(_rightAsset, rightWidth, _rightEdgeY),
         ),
+        ?texture,
+      ],
+    );
+    if (texture != null) {
+      // An identity colour filter gives the paper a layer of its own, so
+      // the texture's srcATop blend only sees the paper — not the
+      // background showing through the tears.
+      paper = ColorFiltered(colorFilter: _identity, child: paper);
+    }
+    return Stack(
+      children: [
+        Positioned.fill(child: paper),
+        // Sizes the panel, as before: the child plus the paper's margins.
+        Padding(padding: padding, child: widget.child),
       ],
     );
   }

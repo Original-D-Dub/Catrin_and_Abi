@@ -110,26 +110,64 @@ class BslNumberDisplay extends StatelessWidget {
       width: size,
       height: size,
       // 0-10 come from the PNG sign art; the two-handed 10 is composed
-      // from its left and right hand images, swapped so the thumbs sit on
-      // the outside.
+      // from its left and right hand images (see [BslTenSign]).
       child: number == 10
-          ? Row(
-              children: [
-                Expanded(
-                  child: Image.asset(
-                    AssetPaths.bslNumber10RightPng,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                Expanded(
-                  child: Image.asset(
-                    AssetPaths.bslNumber10LeftPng,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ],
-            )
+          ? Center(child: BslTenSign(height: size / 2))
           : Image.asset(AssetPaths.bslNumberPng(number), fit: BoxFit.contain),
+    );
+  }
+}
+
+/// The two-handed BSL sign for 10, built from its left and right hand
+/// images — swapped so the thumbs sit on the outside.
+///
+/// Takes the space two square hand images of [height] with [spacing]
+/// between them would (width `2 * height + spacing`), but halves the
+/// visible gap between the hands — overlapping the images' transparent
+/// borders — and spends the freed width on bigger hands, so the sign ends
+/// up a little taller than [height].
+class BslTenSign extends StatelessWidget {
+  const BslTenSign({super.key, required this.height, this.spacing = 0});
+
+  /// Height of each hand image before the enlargement.
+  final double height;
+
+  /// Spacer between the two images before the gap is halved.
+  final double spacing;
+
+  /// Transparent border on the inner sides of the two 450 px hand images
+  /// (right hand: 76 px on its right; left hand: 69 px on its left), as a
+  /// fraction of the image size.
+  static const double _innerMargin = (76 + 69) / 450;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = 2 * height + spacing;
+    final gap = _innerMargin * height + spacing;
+    // Hands as large as fit across [width] with half the visible gap.
+    final hand = (width - gap / 2) / (2 - _innerMargin);
+    return SizedBox(
+      width: width,
+      height: hand,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            width: hand,
+            height: hand,
+            child: Image.asset(AssetPaths.bslNumber10RightPng),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            width: hand,
+            height: hand,
+            child: Image.asset(AssetPaths.bslNumber10LeftPng),
+          ),
+        ],
+      ),
     );
   }
 }
