@@ -350,7 +350,7 @@ class _HomeScreenState extends State<HomeScreen> {
           homeGameEntry(
             route: AppRoutes.wordSearch,
             titleKey: 'word_whirl.title',
-            imagePath: 'assets/images/home_screen/word-search.png',
+            imagePath: 'assets/images/home_screen/word-search.jpg',
             category: GameCategory.vocabulary,
             ageGroups: const {AgeGroup.years3to5, AgeGroup.years5plus},
           ),
