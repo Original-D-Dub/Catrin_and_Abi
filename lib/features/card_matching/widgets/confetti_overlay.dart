@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:confetti/confetti.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -81,9 +81,7 @@ class _ConfettiOverlayState extends State<ConfettiOverlay> {
     return Stack(
       children: [
         // Semi-transparent background
-        Container(
-          color: Colors.black.withValues(alpha: 0.5),
-        ),
+        Container(color: Colors.black.withValues(alpha: 0.5)),
 
         // Confetti from top center
         Align(
@@ -114,80 +112,82 @@ class _ConfettiOverlayState extends State<ConfettiOverlay> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Card(
-            elevation: 8,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSizes.borderRadiusXLarge),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSizes.paddingLarge * 1.5),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Star icon
-                  const Icon(
-                    Icons.star,
-                    size: AppSizes.iconXLarge * 2,
-                    color: AppColors.connectorGold,
-                  ),
-                  const SizedBox(height: AppSizes.spacingMedium),
-
-                  // Well done message
-                  Text(
-                    widget.message,
-                    style: AppTheme.title.copyWith(
-                      fontSize: AppSizes.fontSizeTitle,
-                      color: AppColors.abiPink,
+              elevation: 8,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  AppSizes.borderRadiusXLarge,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSizes.paddingLarge * 1.5),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Star icon
+                    const Icon(
+                      Icons.star,
+                      size: AppSizes.iconXLarge * 2,
+                      color: AppColors.connectorGold,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (widget.signInBanner != null) ...[
                     const SizedBox(height: AppSizes.spacingMedium),
-                    widget.signInBanner!,
-                  ],
-                  const SizedBox(height: AppSizes.spacingXLarge),
 
-                  // Buttons
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Play Again button
-                      Primary2Button(
-                        label: widget.playAgainLabel,
-                        icon: Icons.replay,
-                        expanded: true,
-                        onPressed: widget.onPlayAgain,
+                    // Well done message
+                    Text(
+                      widget.message,
+                      style: AppTheme.title.copyWith(
+                        fontSize: AppSizes.fontSizeTitle,
+                        color: AppColors.abiPink,
                       ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (widget.signInBanner != null) ...[
                       const SizedBox(height: AppSizes.spacingMedium),
+                      widget.signInBanner!,
+                    ],
+                    const SizedBox(height: AppSizes.spacingXLarge),
 
-                      // Home button
-                      TertiaryButton(
-                        label: widget.homeLabel,
-                        icon: Icons.home,
-                        expanded: true,
-                        onPressed: widget.onHome,
-                      ),
-
-                      // Change Level button (optional)
-                      if (widget.onChangeLevel != null) ...[
+                    // Buttons
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Play Again button
+                        Primary2Button(
+                          label: widget.playAgainLabel,
+                          icon: Icons.replay,
+                          expanded: true,
+                          onPressed: widget.onPlayAgain,
+                        ),
                         const SizedBox(height: AppSizes.spacingMedium),
-                        Center(
-                          child: TertiaryButton(
-                            label: 'Change Level',
-                            icon: Icons.grid_view,
-                            onPressed: widget.onChangeLevel,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSizes.paddingLarge,
-                              vertical: AppSizes.paddingSmall,
+
+                        // Home button
+                        TertiaryButton(
+                          label: widget.homeLabel,
+                          icon: Icons.home,
+                          expanded: true,
+                          onPressed: widget.onHome,
+                        ),
+
+                        // Change Level button (optional)
+                        if (widget.onChangeLevel != null) ...[
+                          const SizedBox(height: AppSizes.spacingMedium),
+                          Center(
+                            child: TertiaryButton(
+                              label: 'Change Level',
+                              icon: Icons.grid_view,
+                              onPressed: widget.onChangeLevel,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSizes.paddingLarge,
+                                vertical: AppSizes.paddingSmall,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           ),
         ),
       ],

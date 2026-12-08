@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 import 'texture_cache.dart';
@@ -275,6 +275,30 @@ class FeltPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (texture != null) return _layered();
+    // Default fuzz texture: gradient, texture and stitching drawn by one
+    // painter in one pass, with no clip layer.
+    return FuzzTextureBuilder(
+      builder: (context, image) => CustomPaint(
+        painter: _FeltPainter(
+          gradient: gradient,
+          texture: image,
+          stitchColour: stitchColour,
+          radius: radius,
+        ),
+        // Sized and centred like the layered Stack below: as big as the
+        // child (at least the minimum constraints), or as big as allowed
+        // when there is no child.
+        child: child == null
+            ? const SizedBox.expand()
+            : Center(widthFactor: 1, heightFactor: 1, child: child),
+      ),
+    );
+  }
+
+  /// Gradient, custom [texture] and stitching as separate stacked layers,
+  /// for a [texture] widget that can't be folded into [_FeltPainter].
+  Widget _layered() {
     final borderRadius = BorderRadius.circular(radius);
     // Centred so the child stays in the middle when the panel is larger
     // than it (e.g. a button stretched full width) — the Stack's default
@@ -292,10 +316,7 @@ class FeltPanel extends StatelessWidget {
             ),
           ),
         Positioned.fill(
-          child: ClipRRect(
-            borderRadius: borderRadius,
-            child: texture ?? const FuzzTexture(),
-          ),
+          child: ClipRRect(borderRadius: borderRadius, child: texture),
         ),
         Positioned.fill(
           child: IgnorePointer(
@@ -308,6 +329,52 @@ class FeltPanel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Paints a whole [FeltPanel] with the default fuzz texture: the [gradient]
+/// fill, [texture] (once decoded) blended over it inside the rounded shape,
+/// then the stitching.
+class _FeltPainter extends CustomPainter {
+  _FeltPainter({
+    required this.gradient,
+    required this.texture,
+    required this.stitchColour,
+    required this.radius,
+  });
+
+  final Gradient? gradient;
+  final ui.Image? texture;
+  final Color stitchColour;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    if (gradient != null) {
+      canvas.drawRRect(rrect, Paint()..shader = gradient!.createShader(rect));
+    }
+    if (texture != null) {
+      canvas
+        ..save()
+        ..clipRRect(rrect)
+        ..drawRect(rect, fuzzTextPaint(texture!))
+        ..restore();
+    }
+    _StitchPainter.paintStitches(canvas, size, stitchColour, radius);
+  }
+
+  /// Takes hits only when there is a fill, as the gradient [DecoratedBox]
+  /// of the layered version did; the texture and stitches never took hits.
+  @override
+  bool? hitTest(Offset position) => gradient != null;
+
+  @override
+  bool shouldRepaint(_FeltPainter old) =>
+      old.gradient != gradient ||
+      old.texture != texture ||
+      old.stitchColour != stitchColour ||
+      old.radius != radius;
 }
 
 /// A button's vertical gradient fill: [start] at the top, [middle] from 10%
@@ -524,7 +591,16 @@ class _StitchPainter extends CustomPainter {
   static const double _shadowBlur = 2.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size size) =>
+      paintStitches(canvas, size, colour, radius);
+
+  /// Draws the stitching for an area of [size] with corner [radius].
+  static void paintStitches(
+    Canvas canvas,
+    Size size,
+    Color colour,
+    double radius,
+  ) {
     final rect = (Offset.zero & size).deflate(_stitchInset);
     if (rect.width <= 0 || rect.height <= 0) return;
     final path = Path()

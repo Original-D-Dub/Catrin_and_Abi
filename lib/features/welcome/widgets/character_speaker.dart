@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../shared/widgets/character_image.dart';
 import 'speech_bubble.dart';

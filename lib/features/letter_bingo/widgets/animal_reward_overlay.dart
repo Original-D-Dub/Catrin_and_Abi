@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/routes.dart';
 import '../../../core/constants/app_colors.dart';
@@ -66,9 +66,10 @@ class _AnimalRewardOverlayState extends State<AnimalRewardOverlay>
       begin: const Offset(0, 0.35),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOutCubic));
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _entryCtrl, curve: Curves.easeIn),
-    );
+    _fadeAnim = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _entryCtrl, curve: Curves.easeIn));
 
     _buttonCtrl = AnimationController(
       vsync: this,
@@ -99,7 +100,8 @@ class _AnimalRewardOverlayState extends State<AnimalRewardOverlay>
   Future<void> _checkIfNew() async {
     try {
       final collected = await _collectionService.fetchCollection(
-          playerId: widget.playerId);
+        playerId: widget.playerId,
+      );
       if (mounted) {
         setState(() {
           _isNew = !collected.contains(widget.animal.letter.toLowerCase());
@@ -138,9 +140,11 @@ class _AnimalRewardOverlayState extends State<AnimalRewardOverlay>
                 opacity: _isNew != null ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 300),
                 child: Text(
-                  localizer((_isNew ?? false)
-                      ? 'letter_bingo.new_friend'
-                      : 'letter_bingo.friend'),
+                  localizer(
+                    (_isNew ?? false)
+                        ? 'letter_bingo.new_friend'
+                        : 'letter_bingo.friend',
+                  ),
                   textAlign: TextAlign.center,
                   style: AppTheme.celebrationAt(32).copyWith(
                     letterSpacing: 32 * -0.18,
@@ -169,7 +173,9 @@ class _AnimalRewardOverlayState extends State<AnimalRewardOverlay>
                     icon: Icons.grid_view,
                     expanded: true,
                     onPressed: () => Navigator.pushNamed(
-                        context, AppRoutes.animalCollection),
+                      context,
+                      AppRoutes.animalCollection,
+                    ),
                   ),
                 ),
               ),

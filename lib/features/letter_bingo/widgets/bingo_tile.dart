@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/game_filters.dart';
 import '../../../shared/widgets/sign_letter_image.dart';

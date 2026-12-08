@@ -28,10 +28,9 @@ class BingoCollectionProvider extends ChangeNotifier {
     BingoRewardsService? rewardsService,
     AnimalCollectionService? collectionService,
     IacBingoInventoryService? iacInventoryService,
-  })  : _rewardsService = rewardsService ?? BingoRewardsService(),
-        _collectionService = collectionService ?? AnimalCollectionService(),
-        _iacInventoryService =
-            iacInventoryService ?? IacBingoInventoryService();
+  }) : _rewardsService = rewardsService ?? BingoRewardsService(),
+       _collectionService = collectionService ?? AnimalCollectionService(),
+       _iacInventoryService = iacInventoryService ?? IacBingoInventoryService();
 
   final BingoRewardsService _rewardsService;
   final AnimalCollectionService _collectionService;
@@ -64,10 +63,7 @@ class BingoCollectionProvider extends ChangeNotifier {
   /// artwork so it's ready before it's first displayed. Safe to call
   /// repeatedly — an in-flight or already-cached load is reused rather than
   /// re-fetched.
-  Future<void> preload({
-    required SignSystem signSystem,
-    String? playerId,
-  }) {
+  Future<void> preload({required SignSystem signSystem, String? playerId}) {
     return Future.wait([
       _loadRewards(signSystem),
       if (playerId != null) _loadCollected(playerId),
@@ -84,7 +80,10 @@ class BingoCollectionProvider extends ChangeNotifier {
       // the same placeholderUrl, so this resolves each distinct image once
       // rather than redundantly re-resolving the placeholder per animal.
       final urls = <String>{
-        for (final animal in animals) ...[animal.imageUrl, animal.placeholderUrl],
+        for (final animal in animals) ...[
+          animal.imageUrl,
+          animal.placeholderUrl,
+        ],
       };
       ImageAssetService.preload(urls);
     });
@@ -94,8 +93,9 @@ class BingoCollectionProvider extends ChangeNotifier {
     if (_collectedForPlayerId == playerId) return Future.value();
     return _collectedLoad ??= () async {
       try {
-        _collectedLetters =
-            await _collectionService.fetchCollection(playerId: playerId);
+        _collectedLetters = await _collectionService.fetchCollection(
+          playerId: playerId,
+        );
         _collectedForPlayerId = playerId;
         notifyListeners();
       } finally {

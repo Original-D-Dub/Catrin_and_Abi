@@ -21,10 +21,12 @@ class WordsService {
     String pattern,
   ) async {
     try {
-      final rows = await _client
-          .from('words_filterable')
-          .select('word, alt_words')
-          .eq('word_pattern', pattern) as List<dynamic>;
+      final rows =
+          await _client
+                  .from('words_filterable')
+                  .select('word, alt_words')
+                  .eq('word_pattern', pattern)
+              as List<dynamic>;
       return {
         for (final r in rows)
           (r['word'] as String).toLowerCase(): [
@@ -57,16 +59,17 @@ class WordsService {
     List<String> excludedPatterns,
   ) async {
     try {
-      final rows = await _client
-          .from('Geiriau')
-          .select('word')
-          .not('word_pattern', 'in', excludedPatterns) as List<dynamic>;
-      return rows
-          .map((r) => (r['word'] as String).toLowerCase())
-          .toList();
+      final rows =
+          await _client
+                  .from('Geiriau')
+                  .select('word')
+                  .not('word_pattern', 'in', excludedPatterns)
+              as List<dynamic>;
+      return rows.map((r) => (r['word'] as String).toLowerCase()).toList();
     } catch (e) {
       debugPrint(
-          'WordsService: failed to fetch words excluding $excludedPatterns from Geiriau: $e');
+        'WordsService: failed to fetch words excluding $excludedPatterns from Geiriau: $e',
+      );
       return [];
     }
   }
@@ -76,15 +79,17 @@ class WordsService {
     required List<String> patterns,
   }) async {
     try {
-      final rows = await _client
-          .from(table)
-          .select('word')
-          .inFilter('word_pattern', patterns) as List<dynamic>;
-      return rows
-          .map((r) => (r['word'] as String).toLowerCase())
-          .toList();
+      final rows =
+          await _client
+                  .from(table)
+                  .select('word')
+                  .inFilter('word_pattern', patterns)
+              as List<dynamic>;
+      return rows.map((r) => (r['word'] as String).toLowerCase()).toList();
     } catch (e) {
-      debugPrint('WordsService: failed to fetch $patterns words from $table: $e');
+      debugPrint(
+        'WordsService: failed to fetch $patterns words from $table: $e',
+      );
       return [];
     }
   }

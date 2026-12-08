@@ -18,10 +18,12 @@ class IacBingoInventoryService {
 
   /// Returns the set of reward IDs the player has already collected.
   Future<Set<String>> fetchInventory({required String userId}) async {
-    final rows = await _client
-        .from('iac_bingo_player_inventory')
-        .select('reward_id')
-        .eq('user_id', userId) as List<dynamic>;
+    final rows =
+        await _client
+                .from('iac_bingo_player_inventory')
+                .select('reward_id')
+                .eq('user_id', userId)
+            as List<dynamic>;
     return rows.map((r) => r['reward_id'] as String).toSet();
   }
 }

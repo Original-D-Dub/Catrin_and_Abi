@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/audio_service.dart';
 import '../../../shared/services/video_asset_service.dart';

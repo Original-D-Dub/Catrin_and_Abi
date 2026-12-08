@@ -135,6 +135,11 @@ class NumberRaceProvider extends ChangeNotifier {
   /// Time elapsed since [startGame] for a timed level — frozen once won.
   Duration get elapsedTime => _stopwatch.elapsed;
 
+  /// Bumps once a second during a timed level. Only the header's timer
+  /// listens to it, so the clock ticking doesn't rebuild the whole screen
+  /// (as a [notifyListeners] call would).
+  final ValueNotifier<int> clockTick = ValueNotifier<int>(0);
+
   /// How often the opponents creep forward on their own — shortens through
   /// each section.
   Duration get opponentTickInterval {
@@ -324,7 +329,7 @@ class NumberRaceProvider extends ChangeNotifier {
     _displayTimer?.cancel();
     _displayTimer = Timer.periodic(
       const Duration(seconds: 1),
-      (_) => notifyListeners(),
+      (_) => clockTick.value++,
     );
   }
 
@@ -337,6 +342,7 @@ class NumberRaceProvider extends ChangeNotifier {
   void dispose() {
     _stopOpponentTimer();
     _stopDisplayTimer();
+    clockTick.dispose();
     super.dispose();
   }
 

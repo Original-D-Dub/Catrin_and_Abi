@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -105,7 +105,10 @@ class WordDisplay extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(AppSizes.borderRadiusSmall),
               child: Image.asset(
-                AssetPaths.wordThumbnail(word: puzzle.word, vowel: puzzle.vowel),
+                AssetPaths.wordThumbnail(
+                  word: puzzle.word,
+                  vowel: puzzle.vowel,
+                ),
                 height: _thumbnailHeight,
                 width: _thumbnailHeight,
                 fit: BoxFit.cover,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/digraph_letter_spacing.dart';
 
@@ -85,6 +85,13 @@ class _BubbleWidgetState extends State<BubbleWidget>
   void didUpdateWidget(BubbleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    // The bubble's look only depends on these; rebuild it when they change.
+    if (widget.letter != oldWidget.letter ||
+        widget.color != oldWidget.color ||
+        widget.size != oldWidget.size) {
+      _bubble = null;
+    }
+
     // Trigger pop animation and haptic feedback when isPopping changes to true
     if (widget.isPopping && !oldWidget.isPopping) {
       HapticFeedback.lightImpact();
@@ -111,67 +118,74 @@ class _BubbleWidgetState extends State<BubbleWidget>
           ),
         );
       },
-      // Registers on pointer *down* rather than a completed tap: a tap only
-      // fires on pointer up, by which time a moving bubble may have floated
-      // off screen (disposing this widget and dropping the tap), and young
-      // players often press and hold or slide their finger slightly, which
-      // cancels a tap gesture.
-      child: Listener(
-        onPointerDown: (_) => widget.onTap(),
-        // Clips both painting and hit-testing to the circle, so taps in the
-        // transparent corners of the bounding square (outside the visible
-        // bubble) don't register — and don't steal taps from a
-        // neighbouring bubble whose square happens to overlap here.
+      child: _bubble ??= _buildBubble(),
+    );
+  }
+
+  /// The bubble itself — tap target, clip, gradient, shadow and letter —
+  /// built once and reused until [BubbleWidget.letter], [BubbleWidget.color]
+  /// or [BubbleWidget.size] changes. The game loop moves bubbles ~60 times a
+  /// second; reusing the same widget skips rebuilding it, and the
+  /// [RepaintBoundary] keeps its painted pixels so moving it just slides
+  /// the finished image instead of repainting the gradient, shadow and
+  /// text.
+  Widget? _bubble;
+
+  Widget _buildBubble() {
+    // Registers on pointer *down* rather than a completed tap: a tap only
+    // fires on pointer up, by which time a moving bubble may have floated
+    // off screen (disposing this widget and dropping the tap), and young
+    // players often press and hold or slide their finger slightly, which
+    // cancels a tap gesture.
+    return Listener(
+      onPointerDown: (_) => widget.onTap(),
+      // Clips both painting and hit-testing to the circle, so taps in the
+      // transparent corners of the bounding square (outside the visible
+      // bubble) don't register — and don't steal taps from a
+      // neighbouring bubble whose square happens to overlap here.
+      //
+      // Kept cheap to draw, since all bubbles are recomposited every frame
+      // (Impeller, Android's renderer, doesn't cache them as images): the
+      // 0.9 transparency is baked into the gradient colours instead of an
+      // Opacity widget (which forces an offscreen layer per bubble), and
+      // there's no blurred box shadow (it sat outside the clip, so was
+      // never visible anyway).
+      child: RepaintBoundary(
         child: ClipOval(
-          child: Opacity(
-            opacity: 0.9,
-            child: Container(
-              width: widget.size,
-              height: widget.size,
+          child: SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.black,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.3, -0.3),
-                    colors: [
-                      _lightenColor(widget.color, 0.4),
-                      widget.color,
-                      _darkenColor(widget.color, 0.2),
-                    ],
-                    stops: const [0.0, 0.5, 1.0],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.color.withValues(alpha: 0.4),
-                      blurRadius: 8,
-                      offset: const Offset(2, 4),
-                    ),
+                gradient: RadialGradient(
+                  center: const Alignment(-0.3, -0.3),
+                  colors: [
+                    _lightenColor(widget.color, 0.4).withValues(alpha: 0.9),
+                    widget.color.withValues(alpha: 0.9),
+                    _darkenColor(widget.color, 0.2).withValues(alpha: 0.9),
                   ],
+                  stops: const [0.0, 0.5, 1.0],
                 ),
-                child: Center(
-                  child: Text(
+              ),
+              child: Center(
+                child: Text(
+                  widget.letter.toLowerCase(),
+                  style: digraphAwareStyle(
                     widget.letter.toLowerCase(),
-                    style: digraphAwareStyle(
-                      widget.letter.toLowerCase(),
-                      TextStyle(
-                        fontFamily: 'OpenDyslexic',
-                        fontSize:
-                            widget.size *
-                            (widget.letter.length > 1 ? 0.35 : 0.5),
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            offset: const Offset(1, 1),
-                            blurRadius: 2,
-                          ),
-                        ],
-                      ),
+                    TextStyle(
+                      fontFamily: 'OpenDyslexic',
+                      fontSize:
+                          widget.size * (widget.letter.length > 1 ? 0.35 : 0.5),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          offset: const Offset(1, 1),
+                          blurRadius: 2,
+                        ),
+                      ],
                     ),
                   ),
                 ),

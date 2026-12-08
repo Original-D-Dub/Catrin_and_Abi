@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -44,6 +44,7 @@ class _SportsCollectionScreenState extends State<SportsCollectionScreen> {
     return CollectionScreen(
       locale: widget.locale,
       title: localizer('sports.collection_title'),
+      fullTitle: localizer('sports.collection_title_long'),
       countLabel: localizer('letter_bingo.cards_label'),
       loading: playerId != null && !sports.isLoaded(playerId),
       items: [

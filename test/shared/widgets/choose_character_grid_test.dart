@@ -16,9 +16,9 @@ void main() {
       );
       expect(
         CharacterThumb.nameFromPath(
-          'assets/images/characters/elsie_lois_thumb.png',
+          'assets/images/characters/elsie-lois_thumb.png',
         ),
-        'Elsie',
+        'Elsie-lois',
       );
     });
   });
@@ -41,8 +41,10 @@ void main() {
       thumbs['Jamjam']!.fullAssetPath,
       'assets/images/characters/JamJam.png',
     );
-    // elsie_lois_thumb.png → "Elsie", but the art is Elsie-loise.png.
-    expect(thumbs['Elsie']!.fullAssetPath, isNull);
+    expect(
+      thumbs['Elsie-lois']!.fullAssetPath,
+      'assets/images/characters/Elsie-lois.png',
+    );
   });
 
   testWidgets('find looks a character up by its lower-case id', (tester) async {

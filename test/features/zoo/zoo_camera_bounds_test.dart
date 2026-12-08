@@ -1,7 +1,7 @@
 import 'package:catrin_abi_bsl/features/zoo/game/zoo_quest_game.dart';
 import 'package:catrin_abi_bsl/features/zoo/providers/zoo_provider.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Regression test for the camera clamp: with the device in portrait,

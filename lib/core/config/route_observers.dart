@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets a route detect exactly when it becomes visible again after a route
 /// pushed on top of it is popped — used by `LearnBslTrailScreen` to play

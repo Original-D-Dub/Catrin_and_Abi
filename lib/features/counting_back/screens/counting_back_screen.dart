@@ -1,6 +1,6 @@
 import 'dart:math' show cos, pi, sin, sqrt;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -14,6 +14,7 @@ import '../../../shared/widgets/level_select_screen.dart';
 import '../../bsl_maths/widgets/bsl_number_display.dart';
 import '../providers/counting_back_provider.dart';
 import '../../../shared/widgets/logo_tile_background.dart';
+import '../../../shared/widgets/yarn_frame.dart';
 
 class CountingBackScreen extends StatefulWidget {
   final String locale;
@@ -405,24 +406,12 @@ class _CountingBackScreenState extends State<CountingBackScreen>
   }
 
   Widget _styledContainer({required Widget child}) {
-    return Container(
+    return YarnFrame(
       width: double.infinity,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.headerBackgroundLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.headerBorderDark, width: 2),
-      ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSizes.spacingMedium),
-        decoration: BoxDecoration(
-          color: AppColors.accentWhite,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.headerBorderDark, width: 2),
-        ),
-        child: child,
-      ),
+      color: AppColors.accentWhite,
+      borderRadius: 18,
+      padding: const EdgeInsets.all(AppSizes.spacingMedium),
+      child: child,
     );
   }
 }
@@ -660,41 +649,29 @@ class _NumberAnswerButton extends StatelessWidget {
       child: AnimatedOpacity(
         opacity: disabled ? 0.5 : 1.0,
         duration: const Duration(milliseconds: 200),
-        child: Container(
+        child: YarnFrame(
           width: double.infinity,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: AppColors.headerBackgroundLight,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.headerBorderDark, width: 2),
+          color: AppColors.headerBackground,
+          borderRadius: 18,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSizes.spacingMedium,
+            vertical: AppSizes.spacingSmall,
           ),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSizes.spacingMedium,
-              vertical: AppSizes.spacingSmall,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.headerBackground,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.headerBorderDark, width: 2),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$n',
-                  style: const TextStyle(
-                    fontFamily: 'Quicksand',
-                    fontSize: AppSizes.fontSizeHeading,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '$n',
+                style: const TextStyle(
+                  fontFamily: 'Quicksand',
+                  fontSize: AppSizes.fontSizeHeading,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                 ),
-                const SizedBox(width: AppSizes.spacingMedium),
-                BslNumberDisplay(number: n, size: 56),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSizes.spacingMedium),
+              BslNumberDisplay(number: n, size: 56),
+            ],
           ),
         ),
       ),

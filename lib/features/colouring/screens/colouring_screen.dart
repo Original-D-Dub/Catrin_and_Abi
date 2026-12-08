@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -15,6 +15,7 @@ import '../providers/colouring_provider.dart';
 import '../widgets/circular_colour_palette.dart';
 import '../widgets/colouring_canvas.dart';
 import '../../../shared/widgets/logo_tile_background.dart';
+import '../../../shared/widgets/yarn_frame.dart';
 
 class ColouringScreen extends StatefulWidget {
   const ColouringScreen({super.key});
@@ -211,23 +212,9 @@ class _ColouringScreenState extends State<ColouringScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppSizes.paddingSmall, vertical: AppSizes.paddingMedium),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.headerBackgroundLight,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                                color: AppColors.headerBorderDark, width: 2),
-                          ),
-                          padding: const EdgeInsets.all(2),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: AppColors.headerBorderDark, width: 2),
-                            ),
-                            child: _buildCanvasArea(provider),
-                          ),
+                        child: YarnFrame(
+                          color: Colors.white,
+                          child: _buildCanvasArea(provider),
                         ),
                       ),
                     ),
@@ -361,23 +348,9 @@ class _ColouringScreenState extends State<ColouringScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppSizes.paddingSmall, vertical: AppSizes.paddingMedium),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.headerBackgroundLight,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                                color: AppColors.headerBorderDark, width: 2),
-                          ),
-                          padding: const EdgeInsets.all(2),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: AppColors.headerBorderDark, width: 2),
-                            ),
-                            child: _buildCanvasArea(provider),
-                          ),
+                        child: YarnFrame(
+                          color: Colors.white,
+                          child: _buildCanvasArea(provider),
                         ),
                       ),
                     ),

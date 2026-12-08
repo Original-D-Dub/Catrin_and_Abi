@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/game_stats_service.dart';
 
@@ -122,8 +122,13 @@ class MoreOrLessProvider extends ChangeNotifier {
 
   /// Counts down a timed level; ends the game when it reaches zero.
   Timer? _clock;
-  int _secondsLeft = 0;
-  int get secondsLeft => _secondsLeft;
+
+  /// Seconds left on a timed level. Each second's tick updates only this
+  /// notifier, so just the timer display rebuilds; [notifyListeners] is
+  /// kept for when the level ends.
+  final ValueNotifier<int> secondsLeft = ValueNotifier(0);
+  int get _secondsLeft => secondsLeft.value;
+  set _secondsLeft(int value) => secondsLeft.value = value;
 
   int _firstNumber = 1;
   int _secondNumber = 2;
@@ -177,11 +182,7 @@ class MoreOrLessProvider extends ChangeNotifier {
       _secondsLeft = limit.inSeconds;
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         _secondsLeft--;
-        if (_secondsLeft <= 0) {
-          _finish();
-        } else {
-          notifyListeners();
-        }
+        if (_secondsLeft <= 0) _finish();
       });
     }
     notifyListeners();
@@ -195,6 +196,7 @@ class MoreOrLessProvider extends ChangeNotifier {
   @override
   void dispose() {
     _stopClock();
+    secondsLeft.dispose();
     super.dispose();
   }
 

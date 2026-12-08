@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 
@@ -93,7 +93,7 @@ class _Post extends StatelessWidget {
 
 // ── Jumbotron ───────────────────────────────────────────────────────────────
 
-class _Jumbotron extends StatelessWidget {
+class _Jumbotron extends StatefulWidget {
   final String message;
   final bool isWide;
 
@@ -103,8 +103,10 @@ class _Jumbotron extends StatelessWidget {
   static const _screen = Color(0xFF0B1A10);
   static const _led = Color(0xFFFFD54A);
 
-  static const double _framePadding = 8;
+  /// Frame between the border and the screen; the bulbs run along it.
+  static const double _framePadding = 12;
   static const double _frameBorder = 3;
+  static const double _frameRadius = 10;
 
   static double _screenHeight(bool isWide) => isWide ? 96 : 68;
 
@@ -113,44 +115,88 @@ class _Jumbotron extends StatelessWidget {
       _screenHeight(isWide) + 2 * (_framePadding + _frameBorder);
 
   @override
+  State<_Jumbotron> createState() => _JumbotronState();
+}
+
+class _JumbotronState extends State<_Jumbotron>
+    with SingleTickerProviderStateMixin {
+  /// One cycle moves the lit bulbs on by one [_MarqueeBulbPainter.period].
+  late final AnimationController _chase = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _chase.stop();
+    } else if (!_chase.isAnimating) {
+      _chase.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _chase.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isWide = widget.isWide;
     return Container(
       constraints: BoxConstraints(maxWidth: isWide ? 560 : 340),
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(_framePadding),
       decoration: BoxDecoration(
-        color: _frame,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF546E7A), width: _frameBorder),
+        color: _Jumbotron._frame,
+        borderRadius: BorderRadius.circular(_Jumbotron._frameRadius),
+        border: Border.all(
+          color: const Color(0xFF546E7A),
+          width: _Jumbotron._frameBorder,
+        ),
         boxShadow: const [
           BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 4)),
         ],
       ),
-      child: Container(
-        height: _screenHeight(isWide),
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: _screen,
-          borderRadius: BorderRadius.circular(4),
-        ),
+      child: RepaintBoundary(
         child: CustomPaint(
-          // Faint LED grid behind the text.
-          painter: _LedGridPainter(),
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                message,
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: 'Quicksand',
-                  fontSize: isWide ? 44 : 30,
-                  fontWeight: FontWeight.w800,
-                  color: _led,
-                  shadows: const [
-                    Shadow(color: Color(0xCCFFB300), blurRadius: 12),
-                  ],
+          // In front, so the lit bulbs' glow spills onto the screen edge.
+          foregroundPainter: _MarqueeBulbPainter(
+            _chase,
+            inset: _Jumbotron._framePadding / 2,
+            radius: _Jumbotron._frameRadius - _Jumbotron._frameBorder,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(_Jumbotron._framePadding),
+            child: Container(
+              height: _Jumbotron._screenHeight(isWide),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: _Jumbotron._screen,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: CustomPaint(
+                // Faint LED grid behind the text.
+                painter: _LedGridPainter(),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.message,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Quicksand',
+                        fontSize: isWide ? 44 : 30,
+                        fontWeight: FontWeight.w800,
+                        color: _Jumbotron._led,
+                        shadows: const [
+                          Shadow(color: Color(0xCCFFB300), blurRadius: 12),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -159,6 +205,94 @@ class _Jumbotron extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A ring of marquee bulbs around the inside of the jumbotron's frame,
+/// chasing clockwise: each bulb lights up yellow (with a glow and a soft
+/// white hot-spot) as the chase reaches it, then fades back to black.
+class _MarqueeBulbPainter extends CustomPainter {
+  _MarqueeBulbPainter(this.chase, {required this.inset, required this.radius})
+    : super(repaint: chase);
+
+  final Animation<double> chase;
+
+  /// Distance from the painter's edge to the line of bulb centres.
+  final double inset;
+
+  /// Corner radius of the frame's inner edge.
+  final double radius;
+
+  /// Every [period]th bulb is lit at once.
+  static const int period = 4;
+
+  /// Target gap between bulb centres; adjusted so the ring closes evenly.
+  static const double _spacing = 14;
+  static const double _bulbRadius = 3;
+
+  static const Color _off = Color(0xFF111111);
+  static const Color _on = Color(0xFFFFD54A);
+
+  /// How lit bulb [i] is (0 black to 1 full yellow) when the chase has
+  /// moved [shift] bulbs: fully on as the chase's head passes it, then
+  /// fading out over the next ~1.5 bulbs' worth of time.
+  static double _brightness(int i, double shift) {
+    final d = (shift - i) % period;
+    if (d < 1) return 1;
+    return (1 - (d - 1) / 1.5).clamp(0.0, 1.0);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(inset);
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(max(0.0, radius - inset)),
+        ),
+      );
+    final metric = path.computeMetrics().first;
+    // A multiple of [period] so the chase pattern joins up seamlessly.
+    final count = max(
+      period,
+      (metric.length / _spacing / period).round() * period,
+    );
+    final step = metric.length / count;
+    final shift = chase.value * period;
+
+    final glow = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    final hotSpot = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1);
+    final bulb = Paint();
+    for (var i = 0; i < count; i++) {
+      final centre = metric.getTangentForOffset(i * step)!.position;
+      final b = _brightness(i, shift);
+      if (b > 0) {
+        canvas.drawCircle(
+          centre,
+          _bulbRadius * 2,
+          glow..color = _on.withValues(alpha: 0.7 * b),
+        );
+      }
+      canvas.drawCircle(
+        centre,
+        _bulbRadius,
+        bulb..color = Color.lerp(_off, _on, b)!,
+      );
+      if (b > 0) {
+        canvas.drawCircle(
+          centre.translate(-0.6, -0.6),
+          _bulbRadius * 0.45,
+          hotSpot..color = Colors.white.withValues(alpha: 0.9 * b),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarqueeBulbPainter old) =>
+      old.chase != chase || old.inset != inset || old.radius != radius;
 }
 
 class _LedGridPainter extends CustomPainter {

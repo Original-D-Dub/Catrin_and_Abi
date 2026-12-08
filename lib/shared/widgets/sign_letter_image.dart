@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/asset_paths.dart';
 
@@ -11,10 +11,15 @@ class SignLetterImage extends StatelessWidget {
   final String letter;
   final BoxFit fit;
 
+  /// Decode the image at this width (physical pixels) instead of the
+  /// file's full 543px, when it's drawn smaller. Null keeps full size.
+  final int? cacheWidth;
+
   const SignLetterImage({
     super.key,
     required this.letter,
     this.fit = BoxFit.contain,
+    this.cacheWidth,
   });
 
   @override
@@ -22,6 +27,7 @@ class SignLetterImage extends StatelessWidget {
     return Image.asset(
       AssetPaths.signLetterPng(letter),
       fit: fit,
+      cacheWidth: cacheWidth,
       // A missing sign image leaves the slot blank rather than showing
       // Flutter's red error box to a child.
       errorBuilder: (_, _, _) => const SizedBox.shrink(),

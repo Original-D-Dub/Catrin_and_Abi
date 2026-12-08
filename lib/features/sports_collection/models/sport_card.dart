@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A collectable sports card, won from treasure chests on the Bubble
 /// Shooter level map. [id] matches the `sport_id` values allowed in the

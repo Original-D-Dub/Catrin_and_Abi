@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Polaroid-style card shown after a correct picture in any zoo quiz
 /// level: the animal's photo with its name as the caption. Until the

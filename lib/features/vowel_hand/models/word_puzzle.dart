@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'welsh_letters.dart';
 
 /// Represents a single-missing-vowel word puzzle for the Vowel Words level
@@ -56,7 +56,9 @@ class WordPuzzle {
     return [
       for (final ch in word.split(''))
         WelshLetter(
-            ch, _englishVowels.contains(ch.toLowerCase()) ? ch.toLowerCase() : null),
+          ch,
+          _englishVowels.contains(ch.toLowerCase()) ? ch.toLowerCase() : null,
+        ),
     ];
   }
 
@@ -114,37 +116,72 @@ class WordPuzzleConstants {
 
   /// CVC words containing the vowel 'a' (12 words)
   static const List<String> wordsWithA = [
-    'cat', 'bat', 'hat', 'mat', 
-    'map', 'cap', 'jam', 'man',
-    'can', 'fan', 'pan', 'van', 
+    'cat',
+    'bat',
+    'hat',
+    'mat',
+    'map',
+    'cap',
+    'jam',
+    'man',
+    'can',
+    'fan',
+    'pan',
+    'van',
   ];
 
   /// CVC words containing the vowel 'e' (8 words)
   static const List<String> wordsWithE = [
-    'bed', 'red', 'men',
-    'hen', 'pen', 'ten', 
-    'jet', 'net', 
+    'bed',
+    'red',
+    'men',
+    'hen',
+    'pen',
+    'ten',
+    'jet',
+    'net',
   ];
 
   /// CVC words containing the vowel 'i' (10 words)
   static const List<String> wordsWithI = [
-    'pig', 'bib', 'wig',
-    'bin', 'fin', 'pin', 'tin', 
-    'fit', 'sit', 'win',
+    'pig',
+    'bib',
+    'wig',
+    'bin',
+    'fin',
+    'pin',
+    'tin',
+    'fit',
+    'sit',
+    'win',
   ];
 
   /// CVC words containing the vowel 'o' (9 words)
   static const List<String> wordsWithO = [
-    'dog', 'fog', 'log',
-    'dot', 'pot', 'top',
-    'box', 'fox', 'hop', 
+    'dog',
+    'fog',
+    'log',
+    'dot',
+    'pot',
+    'top',
+    'box',
+    'fox',
+    'hop',
   ];
 
   /// CVC words containing the vowel 'u' (10 words)
   static const List<String> wordsWithU = [
-    'hug', 'jug', 'mug', 'cut',
-    'bus', 'nut', 'cup',
-    'bun', 'fun', 'run', 'sun',
+    'hug',
+    'jug',
+    'mug',
+    'cut',
+    'bus',
+    'nut',
+    'cup',
+    'bun',
+    'fun',
+    'run',
+    'sun',
   ];
 
   /// Map of vowel to its word list for efficient lookup.
@@ -178,9 +215,9 @@ class WordPuzzleConstants {
       }
 
       // Filter out recently used words
-      final available = wordList.where(
-        (w) => !recentWords.contains(w),
-      ).toList();
+      final available = wordList
+          .where((w) => !recentWords.contains(w))
+          .toList();
 
       // If all words used recently, use the full list
       final candidates = available.isNotEmpty ? available : wordList;

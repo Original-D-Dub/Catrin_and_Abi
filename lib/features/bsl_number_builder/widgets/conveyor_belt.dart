@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A horizontal conveyor belt's brushed-steel front rail, filling whatever
 /// box it's given. The rail is skewed into a parallelogram, its bottom edge

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/game_stats_service.dart';
 import '../models/dressed_character.dart';
@@ -133,9 +133,15 @@ class CharacterIdProvider extends ChangeNotifier {
   /// Timer for the Level 4 speed round
   Timer? _timer;
 
-  /// Remaining seconds for the Level 4 speed round
-  int _remainingSeconds = speedRoundTimeLimitSeconds;
-  int get remainingSeconds => _remainingSeconds;
+  /// Remaining seconds for the Level 4 speed round. Each second's tick
+  /// updates only this notifier, so just the timer display rebuilds;
+  /// [notifyListeners] is kept for when the round ends.
+  final ValueNotifier<int> secondsLeft = ValueNotifier(
+    speedRoundTimeLimitSeconds,
+  );
+  int get remainingSeconds => secondsLeft.value;
+  int get _remainingSeconds => secondsLeft.value;
+  set _remainingSeconds(int value) => secondsLeft.value = value;
 
   // -------------------------
   // Computed Properties
@@ -202,7 +208,6 @@ class CharacterIdProvider extends ChangeNotifier {
   void _startTimer() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _remainingSeconds--;
-      notifyListeners();
 
       if (_remainingSeconds <= 0) {
         _stopTimer();
@@ -380,6 +385,7 @@ class CharacterIdProvider extends ChangeNotifier {
   @override
   void dispose() {
     _stopTimer();
+    secondsLeft.dispose();
     super.dispose();
   }
 }

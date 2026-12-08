@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show GoTrueClient;
 
 import 'core/config/route_observers.dart';
 import 'core/config/routes.dart';
@@ -28,13 +29,17 @@ class _AudioStopObserver extends NavigatorObserver {
 /// - Initial route (welcome screen)
 /// - AuthProvider available to all routes
 class CatrinAbiApp extends StatelessWidget {
-  const CatrinAbiApp({super.key});
+  const CatrinAbiApp({super.key, this.auth});
+
+  /// Auth client for [AuthProvider]. Null (as in `main.dart`) uses the real
+  /// Supabase client; tests pass an offline fake.
+  final GoTrueClient? auth;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(auth: auth)),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => TrailProvider()),

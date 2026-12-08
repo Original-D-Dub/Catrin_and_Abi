@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -20,6 +20,7 @@ import '../providers/more_or_less_provider.dart';
 import '../services/more_or_less_map_prefs.dart';
 import '../widgets/symbol_card.dart';
 import '../../../shared/widgets/logo_tile_background.dart';
+import '../../../shared/widgets/yarn_frame.dart';
 
 class MoreOrLessScreen extends StatefulWidget {
   final String locale;
@@ -312,9 +313,14 @@ class _MoreOrLessScreenState extends State<MoreOrLessScreen> {
               levelNumber: provider.levelNumber,
               centerContent: Center(
                 child: provider.currentLevel.isTimed
-                    ? GameTimerDisplay(
-                        formattedTime: GameTimerDisplay.format(
-                          Duration(seconds: provider.secondsLeft),
+                    // Ticks from [secondsLeft] alone, so the rest of the
+                    // screen doesn't rebuild every second.
+                    ? ValueListenableBuilder<int>(
+                        valueListenable: provider.secondsLeft,
+                        builder: (context, seconds, _) => GameTimerDisplay(
+                          formattedTime: GameTimerDisplay.format(
+                            Duration(seconds: seconds),
+                          ),
                         ),
                       )
                     : Text(
@@ -438,24 +444,12 @@ class _MoreOrLessScreenState extends State<MoreOrLessScreen> {
   }
 
   Widget _styledContainer({required Widget child}) {
-    return Container(
+    return YarnFrame(
       width: double.infinity,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.headerBackgroundLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.headerBorderDark, width: 2),
-      ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSizes.spacingMedium),
-        decoration: BoxDecoration(
-          color: AppColors.accentWhite,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.headerBorderDark, width: 2),
-        ),
-        child: Center(child: child),
-      ),
+      color: AppColors.accentWhite,
+      borderRadius: 18,
+      padding: const EdgeInsets.all(AppSizes.spacingMedium),
+      child: Center(child: child),
     );
   }
 }
@@ -477,31 +471,19 @@ class _YesNoButton extends StatelessWidget {
       onTap: disabled ? null : onTap,
       child: Opacity(
         opacity: disabled ? 0.5 : 1.0,
-        child: Container(
+        child: YarnFrame(
           width: double.infinity,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: AppColors.headerBackgroundLight,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.headerBorderDark, width: 2),
-          ),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.headerBackground,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.headerBorderDark, width: 2),
-            ),
-            child: Center(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontFamily: 'Quicksand',
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.accentWhite,
-                ),
+          color: AppColors.headerBackground,
+          borderRadius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Center(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Quicksand',
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accentWhite,
               ),
             ),
           ),

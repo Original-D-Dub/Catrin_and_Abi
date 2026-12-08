@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/config/routes.dart';
@@ -10,7 +10,7 @@ import 'button.dart';
 
 /// Shows a "Sign in to save your scores" button for anonymous users.
 ///
-/// The button gently double-pulses (scale 1.0→1.1→1.0 twice, 400 ms
+/// The button gently double-pulses (scale 1.0→1.03→1.0 twice, 400 ms
 /// ease-in-out beats) every 6 seconds, then holds flat until the next
 /// cycle — a continuous reverse-repeat read as too busy for a persistent
 /// banner. Held static under the OS "reduce motion" accessibility setting.
@@ -43,6 +43,9 @@ class _SignInBannerButtonState extends State<SignInBannerButton>
   static const Duration _pulseCycle = Duration(seconds: 6);
   static const Duration _pulseBeat = Duration(milliseconds: 400);
 
+  /// Peak scale of each pulse: at most 3% larger than the button's size.
+  static const double _pulsePeak = 1.03;
+
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
 
@@ -63,13 +66,13 @@ class _SignInBannerButtonState extends State<SignInBannerButton>
       TweenSequenceItem(
         tween: Tween(
           begin: 1.0,
-          end: 1.1,
+          end: _pulsePeak,
         ).chain(CurveTween(curve: Curves.easeInOut)),
         weight: beatWeight,
       ),
       TweenSequenceItem(
         tween: Tween(
-          begin: 1.1,
+          begin: _pulsePeak,
           end: 1.0,
         ).chain(CurveTween(curve: Curves.easeInOut)),
         weight: beatWeight,
@@ -77,13 +80,13 @@ class _SignInBannerButtonState extends State<SignInBannerButton>
       TweenSequenceItem(
         tween: Tween(
           begin: 1.0,
-          end: 1.1,
+          end: _pulsePeak,
         ).chain(CurveTween(curve: Curves.easeInOut)),
         weight: beatWeight,
       ),
       TweenSequenceItem(
         tween: Tween(
-          begin: 1.1,
+          begin: _pulsePeak,
           end: 1.0,
         ).chain(CurveTween(curve: Curves.easeInOut)),
         weight: beatWeight,

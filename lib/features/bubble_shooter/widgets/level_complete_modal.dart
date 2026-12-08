@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/localization/app_localizations.dart';

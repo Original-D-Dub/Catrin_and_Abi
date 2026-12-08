@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/game_filters.dart';
 import '../../../features/home/models/trail_node.dart';
 import '../../../features/home/providers/trail_provider.dart';
@@ -14,13 +13,14 @@ import '../../../shared/widgets/level_select_screen.dart';
 import '../../../shared/widgets/level_transition_overlay.dart';
 import '../../../shared/widgets/game_success_overlay.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../shared/widgets/sign_letter_image.dart';
 import '../../../shared/widgets/champion_rosette.dart';
 import '../../bsl_maths/widgets/champion_mode_explainer.dart';
 import '../../bsl_maths/widgets/champion_mode_unlocked_banner.dart';
 import '../providers/bubble_pop_provider.dart';
-import '../widgets/bubble_widget.dart';
-import '../widgets/champion_feedback.dart';
+import '../widgets/bubble_easter_egg_overlay.dart';
+import '../widgets/champion_feedback.dart' show ChampionScoringDemo;
+import '../widgets/bubble_play_area.dart';
+import '../widgets/bubble_sign_area.dart';
 import '../../../shared/widgets/logo_tile_background.dart';
 
 /// Main screen for the Bubble Pop game.
@@ -123,7 +123,9 @@ class _BubblePopScreenState extends State<BubblePopScreen>
                       // Easter egg overlay
                       if (!provider.showLevelSelect &&
                           provider.easterEggTriggered != null)
-                        _buildEasterEggOverlay(provider.easterEggTriggered!),
+                        BubbleEasterEggOverlay(
+                          animal: provider.easterEggTriggered!,
+                        ),
                     ],
                   ),
                 ),
@@ -296,11 +298,8 @@ class _BubblePopScreenState extends State<BubblePopScreen>
   ) {
     return Stack(
       children: [
-        // Background image
-        const Positioned.fill(
-          child: DecoratedBox(decoration: LogoTileDecoration()),
-        ),
-
+        // (The tiled background comes from the Scaffold body behind this;
+        // painting it again here doubled a full-screen draw every frame.)
         // Game layout
         Column(
           children: [
@@ -319,8 +318,12 @@ class _BubblePopScreenState extends State<BubblePopScreen>
               },
               scoreValue: '${provider.score}',
               levelNumber: provider.currentLevel.number,
-              centerContent: GameTimerDisplay(
-                formattedTime: _formatTime(provider.timeRemaining),
+              // Ticks from [secondsLeft] alone, so the rest of the
+              // screen doesn't rebuild every second.
+              centerContent: ValueListenableBuilder<int>(
+                valueListenable: provider.secondsLeft,
+                builder: (context, seconds, _) =>
+                    GameTimerDisplay(formattedTime: _formatTime(seconds)),
               ),
             ),
 
@@ -352,13 +355,13 @@ class _BubblePopScreenState extends State<BubblePopScreen>
   ///
   /// > 768 px → 2×  |  > 600 px → 1.5×  |  ≤ 600 px → 1×
   double _signScale(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
+    final w = MediaQuery.sizeOf(context).width;
     if (w > 768) return 2.0;
     if (w > 600) return 1.5;
     return 1.0;
   }
 
-  /// Builds the play area with the letter sign overlapping the top.
+  /// The play area with the letter sign overlapping its top.
   Widget _buildPlayAreaWithSign(
     BubblePopProvider provider,
     AppLocalizations localizer,
@@ -367,230 +370,25 @@ class _BubblePopScreenState extends State<BubblePopScreen>
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // White play area with outer wrapper
         Positioned.fill(
           top: 80 * scale,
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: AppColors.headerBackgroundLight,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.headerBorderDark, width: 2),
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.headerBorderDark, width: 2),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return Stack(
-                      children: [
-                        // Floating bubbles
-                        ...provider.bubbles.map((bubble) {
-                          final bubbleSize = BubbleSizes.defaultSize * scale;
-                          return Positioned(
-                            // Keyed by bubble id so each BubbleWidget (and its
-                            // in-progress tap / pop animation) stays attached
-                            // to the same bubble when others are removed from
-                            // the list. Without a key, elements are matched by
-                            // index and a tap could land on a different bubble.
-                            key: ValueKey(bubble.id),
-                            left:
-                                bubble.x * constraints.maxWidth -
-                                bubbleSize / 2,
-                            top:
-                                bubble.y * (constraints.maxHeight - 100) -
-                                bubbleSize / 2,
-                            child: BubbleWidget(
-                              letter: bubble.letter,
-                              color: bubble.color,
-                              size: bubbleSize,
-                              isPopping:
-                                  bubble.id == provider.lastPoppedBubbleId,
-                              onTap: () {
-                                if (provider.isPlaying) {
-                                  final isCorrect = provider.tapBubble(
-                                    bubble.id,
-                                  );
-                                  if (isCorrect) {
-                                    AudioService.playCorrect('bubble_pop');
-                                  } else {
-                                    AudioService.playWrong('bubble_pop');
-                                  }
-                                }
-                              },
-                            ),
-                          );
-                        }),
-
-                        // Champion Mode "x2 multiplier" labels, following the
-                        // path of the bubble they replaced. Not tappable.
-                        ...provider.multiplierLabels.map((label) {
-                          return Positioned(
-                            key: ValueKey(label.id),
-                            left: 0,
-                            right: 0,
-                            top: label.y * (constraints.maxHeight - 100),
-                            child: IgnorePointer(
-                              child: FractionalTranslation(
-                                translation: const Offset(0, -0.5),
-                                // Align (rather than an absolute left) keeps
-                                // the wide text inside the play area when the
-                                // bubble was near an edge.
-                                child: Align(
-                                  alignment: Alignment(label.x * 2 - 1, 0),
-                                  child: Opacity(
-                                    opacity: label.opacity,
-                                    child: MultiplierLabelText(
-                                      multiplier: label.multiplier,
-                                      localizer: localizer,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
+          child: BubblePlayArea(scale: scale, localizer: localizer),
         ),
-
-        // Letter sign + "Find the letter" label at top
         Positioned(
           left: 0,
           right: 0,
           top: 0,
-          child: _buildSignArea(provider, scale, localizer),
+          child: BubbleSignArea(
+            targetLetter: provider.targetLetter,
+            scale: scale,
+            localizer: localizer,
+            pointsDelta: provider.championMode
+                ? provider.lastPointsDelta
+                : null,
+            pointsDeltaSerial: provider.pointsDeltaSerial,
+          ),
         ),
       ],
-    );
-  }
-
-  /// Builds the letter sign overlapping the play area, with "Find the
-  /// letter" label in a purple rounded container below.
-  ///
-  /// [scale] is 1×, 1.5×, or 2× depending on screen width.
-  Widget _buildSignArea(
-    BubblePopProvider provider,
-    double scale,
-    AppLocalizations localizer,
-  ) {
-    final signHeight = 120 * scale;
-    return SizedBox(
-      height: signHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Letter sign in rounded container
-          Center(
-            child: Container(
-              width: 140 * scale,
-              height: signHeight,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16 * scale),
-                border: Border.all(
-                  color: AppColors.headerBorderDark,
-                  width: 4 * scale,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(21 * scale),
-                child: provider.targetLetter.isNotEmpty
-                    ? Padding(
-                        padding: EdgeInsets.all(8 * scale),
-                        child: SignLetterImage(
-                          letter: provider.targetLetter,
-                          fit: BoxFit.contain,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ),
-          ),
-
-          // Champion Mode: floating "+20" / "-5" points feedback on the
-          // right of the sign.
-          if (provider.championMode && provider.lastPointsDelta != null)
-            Positioned(
-              right: 8 * scale,
-              top: 24 * scale,
-              child: ChampionPointsPopup(
-                delta: provider.lastPointsDelta!,
-                serial: provider.pointsDeltaSerial,
-                scale: scale,
-              ),
-            ),
-
-          // "Find the letter" label, vertically centered on the sign's
-          // bottom edge via a translation by half its own height.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: signHeight,
-            child: Center(
-              child: FractionalTranslation(
-                translation: const Offset(0, -0.5),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20 * scale,
-                    vertical: 6 * scale,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentPurple,
-                    borderRadius: BorderRadius.circular(16 * scale),
-                  ),
-                  child: Text(
-                    localizer('bubble_pop.find_label'),
-                    style: const TextStyle(
-                      fontFamily: 'Quicksand',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Builds the easter egg overlay when cat or dog is spelled.
-  Widget _buildEasterEggOverlay(String animal) {
-    final isCat = animal == 'cat';
-    return IgnorePointer(
-      child: Container(
-        color: Colors.transparent,
-        child: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.5, end: 1.5),
-            duration: const Duration(milliseconds: 300),
-            builder: (context, scale, child) {
-              return Transform.scale(scale: scale, child: child);
-            },
-            child: Text(
-              isCat ? '🐱 Meow!' : '🐕 Woof!',
-              style: const TextStyle(
-                fontFamily: 'Quicksand',
-                fontSize: 60,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

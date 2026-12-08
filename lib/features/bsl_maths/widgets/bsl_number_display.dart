@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -283,63 +283,67 @@ class _FrameSequenceDisplayState extends State<_FrameSequenceDisplay>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final ms = _controller.value * _cycleMs;
-          // Current step: the last one whose start time has passed.
-          var currentStep = 0;
-          for (var i = 0; i < _steps.length; i++) {
-            if (ms >= _steps[i].startMs) currentStep = i;
-          }
-          final nextStep = (currentStep + 1) % _steps.length;
-          final nextStartMs = nextStep == 0
-              ? _cycleMs
-              : _steps[nextStep].startMs;
-          // Fade the next step's frame in over the end of this one.
-          final fade = _steps[nextStep].fadeMs;
-          final fadeIn = ((ms - (nextStartMs - fade)) / fade).clamp(0.0, 1.0);
-          final current = _steps[currentStep].frame;
-          final next = _steps[nextStep].frame;
+    // Own layer: the loop (and its blur) runs every frame, and shouldn't
+    // repaint whatever the sign sits on.
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final ms = _controller.value * _cycleMs;
+            // Current step: the last one whose start time has passed.
+            var currentStep = 0;
+            for (var i = 0; i < _steps.length; i++) {
+              if (ms >= _steps[i].startMs) currentStep = i;
+            }
+            final nextStep = (currentStep + 1) % _steps.length;
+            final nextStartMs = nextStep == 0
+                ? _cycleMs
+                : _steps[nextStep].startMs;
+            // Fade the next step's frame in over the end of this one.
+            final fade = _steps[nextStep].fadeMs;
+            final fadeIn = ((ms - (nextStartMs - fade)) / fade).clamp(0.0, 1.0);
+            final current = _steps[currentStep].frame;
+            final next = _steps[nextStep].frame;
 
-          final frames = Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                widget.framePaths[current],
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-              ),
-              if (fadeIn > 0)
-                Opacity(
-                  opacity: fadeIn,
-                  child: Image.asset(
-                    widget.framePaths[next],
-                    fit: BoxFit.contain,
-                    gaplessPlayback: true,
-                  ),
+            final frames = Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  widget.framePaths[current],
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
                 ),
-            ],
-          );
+                if (fadeIn > 0)
+                  Opacity(
+                    opacity: fadeIn,
+                    child: Image.asset(
+                      widget.framePaths[next],
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+              ],
+            );
 
-          // Approximate motion blur: Flutter has no directional/per-pixel
-          // motion blur, so blur the whole sign briefly (more vertically)
-          // while the hand is moving. Skipped entirely when still.
-          final blur = _blurAmount(ms);
-          if (blur <= 0) return frames;
-          final scale = widget.size / 100;
-          return ImageFiltered(
-            imageFilter: ImageFilter.blur(
-              sigmaX: _blurSigmaX * scale * blur,
-              sigmaY: _blurSigmaY * scale * blur,
-              tileMode: TileMode.decal,
-            ),
-            child: frames,
-          );
-        },
+            // Approximate motion blur: Flutter has no directional/per-pixel
+            // motion blur, so blur the whole sign briefly (more vertically)
+            // while the hand is moving. Skipped entirely when still.
+            final blur = _blurAmount(ms);
+            if (blur <= 0) return frames;
+            final scale = widget.size / 100;
+            return ImageFiltered(
+              imageFilter: ImageFilter.blur(
+                sigmaX: _blurSigmaX * scale * blur,
+                sigmaY: _blurSigmaY * scale * blur,
+                tileMode: TileMode.decal,
+              ),
+              child: frames,
+            );
+          },
+        ),
       ),
     );
   }
@@ -490,16 +494,20 @@ class _TeenBounceDisplayState extends State<_TeenBounceDisplay>
       AssetPaths.bslNumberPng(_digit),
       fit: BoxFit.contain,
     );
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _controller,
-        child: image,
-        builder: (context, child) => Transform.rotate(
-          angle: _angleAt(_controller.value * _cycleMs),
-          alignment: _wristPivots[_digit] ?? Alignment.bottomCenter,
-          child: child,
+    // Own layer, so the bounce repaints only the sign, not whatever it
+    // sits on.
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: AnimatedBuilder(
+          animation: _controller,
+          child: image,
+          builder: (context, child) => Transform.rotate(
+            angle: _angleAt(_controller.value * _cycleMs),
+            alignment: _wristPivots[_digit] ?? Alignment.bottomCenter,
+            child: child,
+          ),
         ),
       ),
     );

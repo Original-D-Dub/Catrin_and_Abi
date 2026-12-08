@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -110,10 +110,7 @@ class _CallerViewState extends State<CallerView> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(32),
-                border: Border.all(
-                  color: AppColors.headerBorderDark,
-                  width: 8,
-                ),
+                border: Border.all(color: AppColors.headerBorderDark, width: 8),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
@@ -122,19 +119,30 @@ class _CallerViewState extends State<CallerView> {
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: AppColors.accentPurple,
                 borderRadius: BorderRadius.circular(32),
               ),
-              child: Text(
-                localizer('letter_bingo.find_letter'),
-                style: const TextStyle(
-                  fontFamily: 'Quicksand',
-                  fontSize: 32,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: FuzzTexture()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 40,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      localizer('letter_bingo.find_letter'),
+                      style: const TextStyle(
+                        fontFamily: 'Quicksand',
+                        fontSize: 32,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

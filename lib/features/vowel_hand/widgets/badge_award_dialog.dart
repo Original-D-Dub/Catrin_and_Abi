@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -37,10 +37,7 @@ Future<void> showBadgeMapMessage(
           opacity: animation,
           child: Center(
             child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: child,
-              ),
+              child: Padding(padding: const EdgeInsets.all(32), child: child),
             ),
           ),
         ),
@@ -104,10 +101,7 @@ Future<void> showBadgeAwardDialog(
           opacity: animation,
           child: Center(
             child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: child,
-              ),
+              child: Padding(padding: const EdgeInsets.all(32), child: child),
             ),
           ),
         ),
@@ -153,8 +147,7 @@ Future<void> showBadgeAwardDialog(
                   ],
                 ),
                 alignment: Alignment.center,
-                child: Text(badge.emoji,
-                    style: const TextStyle(fontSize: 56)),
+                child: Text(badge.emoji, style: const TextStyle(fontSize: 56)),
               ),
               const SizedBox(height: 14),
               Text(

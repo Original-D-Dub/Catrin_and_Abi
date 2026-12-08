@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flip_card/flip_card.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -7,6 +7,7 @@ import '../../../core/constants/game_constants.dart';
 import '../../../core/constants/game_filters.dart';
 import '../../../shared/widgets/sign_letter_image.dart';
 import '../models/card_model.dart';
+import 'card_images.dart';
 import '../../../core/theme/digraph_letter_spacing.dart';
 
 /// A flip card widget for the matching game.
@@ -39,12 +40,17 @@ class GameCard extends StatefulWidget {
   /// becomes white (invisible against the white face).
   final bool championMode;
 
+  /// Width (physical pixels) to decode the card back and sign image at —
+  /// see [cardImageCacheWidth]. Null decodes them at full size.
+  final int? imageCacheWidth;
+
   const GameCard({
     super.key,
     required this.card,
     required this.onTap,
     this.signSystem = SignSystem.bsl,
     this.championMode = false,
+    this.imageCacheWidth,
   });
 
   /// The front-face border colour: the pair's colour, or white (blending
@@ -107,8 +113,10 @@ class _GameCardState extends State<GameCard> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppSizes.borderRadiusMedium),
-          image: const DecorationImage(
-            image: AssetImage('assets/games/card_matching/Card-back-9.jpg'),
+          image: DecorationImage(
+            image: widget.imageCacheWidth != null
+                ? cardBackImage(widget.imageCacheWidth!)
+                : const AssetImage(cardBackAsset),
             fit: BoxFit.cover,
           ),
           boxShadow: [
@@ -174,7 +182,10 @@ class _GameCardState extends State<GameCard> {
   /// would loosen those constraints, which only ever shrinks an oversized
   /// sign and never grows an undersized one.
   Widget _buildBslSignContent() {
-    return SignLetterImage(letter: widget.card.value);
+    return SignLetterImage(
+      letter: widget.card.value,
+      cacheWidth: widget.imageCacheWidth,
+    );
   }
 
   /// Builds the letter text content.

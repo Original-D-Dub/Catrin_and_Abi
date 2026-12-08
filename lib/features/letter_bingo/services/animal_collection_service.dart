@@ -37,10 +37,12 @@ class AnimalCollectionService {
 
   /// Returns the set of lowercase letters the player has collected.
   Future<Set<String>> fetchCollection({required String playerId}) async {
-    final rows = await _client
-        .from('animal_collection')
-        .select('animal_letter')
-        .eq('player_id', playerId) as List<dynamic>;
+    final rows =
+        await _client
+                .from('animal_collection')
+                .select('animal_letter')
+                .eq('player_id', playerId)
+            as List<dynamic>;
     return rows
         .map((r) => (r['animal_letter'] as String).toLowerCase())
         .toSet();

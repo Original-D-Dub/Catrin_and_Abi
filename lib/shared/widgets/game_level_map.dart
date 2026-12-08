@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../services/audio_service.dart';
@@ -158,6 +158,11 @@ class GameLevelMap extends StatefulWidget {
   /// Semantic label for a level node, given its number.
   final String Function(int level) levelLabel;
 
+  /// Name shown on a tag under each stop (level and chest), given its
+  /// level, or null for no tags. With tags the stops are spaced further
+  /// apart so each tag has room between its coin and the one below.
+  final String Function(int level)? stopName;
+
   /// Semantic label for a chest, given its level. Only consulted for chest
   /// levels.
   final String Function(int level)? chestLabel;
@@ -201,6 +206,7 @@ class GameLevelMap extends StatefulWidget {
     this.chestState,
     this.onChestTapped,
     required this.levelLabel,
+    this.stopName,
     this.chestLabel,
     this.movedFromLevel,
     this.lockAhead = true,
@@ -208,6 +214,11 @@ class GameLevelMap extends StatefulWidget {
     this.scatterScenery = false,
     this.sections,
   });
+
+  /// The meadow's front-hill green — for callers to fill the safe-area
+  /// insets around the map with, so it runs edge to edge (as Bubble
+  /// Shooter does).
+  static const Color meadowColour = Color(0xFF65A94F);
 
   /// The level the character stands on.
   int get currentLevel => min(highestCompleted + 1, levelCount);
@@ -218,15 +229,26 @@ class GameLevelMap extends StatefulWidget {
 
 class _GameLevelMapState extends State<GameLevelMap>
     with SingleTickerProviderStateMixin {
-  static const double _spacing = 118;
+  /// Vertical distance between stops — more when they carry name tags.
+  double get _spacing => widget.stopName != null ? 160 : 118;
+
+  /// Height of a stop's name tag, and how far it rises over the bottom of
+  /// its coin (the coin's edge and shadow), so tag and coin read as one.
+  static const double _nameTagHeight = 34;
+  static const double _nameTagOverlap = 16;
+  static const double _nameTagMaxWidth = 170;
+  static const Color _lockedTextColour = Color(0xFF8E8E8E);
   static const double _topSpace = 230;
-  static const double _bottomSpace = 150;
+
+  /// Room below level 1 — more when it carries a name tag, so the tag
+  /// clears a button laid along the bottom of the map.
+  double get _bottomSpace => widget.stopName != null ? 180 : 150;
   static const double _nodeSize = 76;
 
   /// Felt meadow colours the path is drawn over. They mirror
   /// BubbleShooterBackground's hill colours — the map and the game screen
   /// share the same meadow.
-  static const Color _frontHillColour = Color(0xFF65A94F);
+  static const Color _frontHillColour = GameLevelMap.meadowColour;
   static const Color _backHillColour = Color(0xFFB5D530);
 
   /// Chest levels' coins are larger, to balance the chest on top.
@@ -237,6 +259,13 @@ class _GameLevelMapState extends State<GameLevelMap>
     AppColors.buttonSecondaryGradStart,
     AppColors.abiPink,
     AppColors.buttonSecondaryGradEnd,
+  );
+
+  /// Finished levels' coins are gold.
+  static const ButtonFill _goldCoinFill = ButtonFill(
+    Color(0xFFFFE07A),
+    Color(0xFFF5B400),
+    Color(0xFFC98A00),
   );
   static const double _maxPathWidth = 520;
 
@@ -350,56 +379,77 @@ class _GameLevelMapState extends State<GameLevelMap>
 
         return SingleChildScrollView(
           controller: _scroll,
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                ..._scenery(width, height, points, left, pathWidth),
-                Positioned.fill(
-                  child: CustomPaint(painter: _PathPainter(points)),
-                ),
-                ..._sectionSigns(points, width),
-                for (var i = 0; i < count; i++) _stopWidget(i + 1, points[i]),
-                if (currentIndex >= 0 && widget.characterThumb != null)
-                  // Its own full-size layer so the moving marker can stay a
-                  // Positioned child of a Stack; only the marker takes taps.
+          // The map is painted once into its own layer, so scrolling just
+          // moves that layer instead of redrawing the scenery, path and
+          // stops every frame. The animated parts (a ready chest's bounce,
+          // the character's walk) sit in boundaries of their own inside it,
+          // so they don't invalidate it either.
+          child: RepaintBoundary(
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  ..._scenery(width, height, points, left, pathWidth),
                   Positioned.fill(
-                    child: AnimatedBuilder(
-                      animation: _move,
-                      builder: (context, _) {
-                        final from = _fromIndex;
-                        final t = Curves.easeInOut.transform(_move.value);
-                        var centre = points[currentIndex];
-                        var size = _sizeOf(widget.currentLevel);
-                        if (from != null && t < 1) {
-                          centre = _alongPath(points, from, currentIndex, t);
-                          // Little hops along the way.
-                          final hops = 3.0 * (currentIndex - from);
-                          centre -= Offset(0, 14 * sin(t * pi * hops).abs());
-                          size = ui.lerpDouble(_sizeOf(from + 1), size, t)!;
-                        }
-                        return Stack(
-                          children: [
-                            _characterMarker(
-                              centre,
-                              size,
-                              // Beside the level, away from where the path goes
-                              // next (or came from, at the top), unless that's
-                              // off-screen.
-                              onLeft: _markerOnLeft(
-                                points,
-                                currentIndex,
-                                width,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                    child: CustomPaint(painter: _PathPainter(points)),
                   ),
-              ],
+                  ..._sectionSigns(points, width),
+                  for (var i = 0; i < count; i++) _stopWidget(i + 1, points[i]),
+                  if (widget.stopName != null)
+                    for (var i = 0; i < count; i++)
+                      _nameTag(i + 1, points[i], width),
+                  if (currentIndex >= 0 && widget.characterThumb != null)
+                    // Its own full-size layer so the moving marker can stay a
+                    // Positioned child of a Stack; only the marker takes taps.
+                    Positioned.fill(
+                      // Its own layer, so the walk repaints only the marker.
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _move,
+                          builder: (context, _) {
+                            final from = _fromIndex;
+                            final t = Curves.easeInOut.transform(_move.value);
+                            var centre = points[currentIndex];
+                            var size = _sizeOf(widget.currentLevel);
+                            if (from != null && t < 1) {
+                              centre = _alongPath(
+                                points,
+                                from,
+                                currentIndex,
+                                t,
+                              );
+                              // Little hops along the way.
+                              final hops = 3.0 * (currentIndex - from);
+                              centre -= Offset(
+                                0,
+                                14 * sin(t * pi * hops).abs(),
+                              );
+                              size = ui.lerpDouble(_sizeOf(from + 1), size, t)!;
+                            }
+                            return Stack(
+                              children: [
+                                _characterMarker(
+                                  centre,
+                                  size,
+                                  // Beside the level, away from where the path goes
+                                  // next (or came from, at the top), unless that's
+                                  // off-screen.
+                                  onLeft: _markerOnLeft(
+                                    points,
+                                    currentIndex,
+                                    width,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -423,6 +473,7 @@ class _GameLevelMapState extends State<GameLevelMap>
     double pathWidth,
   ) {
     const skyHeight = 200.0;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     final decorations = <Widget>[];
     const defaults = [
       MapScenery.smallTree,
@@ -505,7 +556,15 @@ class _GameLevelMapState extends State<GameLevelMap>
           left: rect.left,
           top: rect.top,
           width: rect.width,
-          child: IgnorePointer(child: Image.asset(asset, fit: BoxFit.contain)),
+          child: IgnorePointer(
+            child: Image.asset(
+              asset,
+              fit: BoxFit.contain,
+              // Decoded at the size it's drawn rather than the file's full
+              // resolution (never upscaled).
+              cacheWidth: (rect.width * dpr).round(),
+            ),
+          ),
         ),
       );
     }
@@ -702,8 +761,96 @@ class _GameLevelMapState extends State<GameLevelMap>
           !clearOf(points[s] - Offset(0, _chestSize * 0.5), radius)) {
         return false;
       }
+      // Its name tag hangs below it.
+      if (widget.stopName != null &&
+          body.overlaps(
+            _nameTagRect(level, points[s]).inflate(stopClearance),
+          )) {
+        return false;
+      }
     }
     return !taken.any((t) => t.deflate(t.shortestSide * 0.1).overlaps(body));
+  }
+
+  /// Room a stop's name tag may take up: centred under its coin, overlapping
+  /// the coin's bottom edge. Tags ignore taps, so the coin underneath still
+  /// gets them.
+  Rect _nameTagRect(int level, Offset centre) => Rect.fromLTWH(
+    centre.dx - _nameTagMaxWidth / 2,
+    centre.dy + _sizeOf(level) / 2 - _nameTagOverlap,
+    _nameTagMaxWidth,
+    _nameTagHeight,
+  );
+
+  /// The [GameLevelMap.stopName] tag under [level]'s coin, kept on-screen.
+  /// Faded for locked levels. Screen readers get the name through
+  /// [GameLevelMap.levelLabel] instead.
+  Widget _nameTag(int level, Offset centre, double width) {
+    final rect = _nameTagRect(level, centre);
+    final double left = rect.left.clamp(
+      4.0,
+      max(4.0, width - rect.width - 4.0),
+    );
+    return Positioned(
+      left: left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Opacity(
+            opacity: _isUnlocked(level) ? 1 : 0.7,
+            child: Center(
+              child: Container(
+                height: _nameTagHeight,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(_nameTagHeight / 2),
+                  // Matches its own coin: gold once done, purple for the
+                  // current level, grey when locked, red for a chest.
+                  border: Border.all(
+                    color: _isChest(level)
+                        ? _chestCoinFill.middle
+                        : _fillFor(level).middle,
+                    width: 4,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                // Hugs the name; shrinks it only if it's too long to fit.
+                child: Center(
+                  widthFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.stopName!(level),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Quicksand',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        // Grey for a locked level, like its coin — the
+                        // coin's darker edge shade, so it stays readable.
+                        color: _isUnlocked(level)
+                            ? const Color(0xFF063A98)
+                            : _lockedTextColour,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _stopWidget(int level, Offset centre) {
@@ -726,13 +873,7 @@ class _GameLevelMapState extends State<GameLevelMap>
   /// Gold once done, purple for the current level, blue for open levels
   /// further on (when [GameLevelMap.lockAhead] is off), grey otherwise.
   ButtonFill _fillFor(int level) {
-    if (level <= widget.highestCompleted) {
-      return const ButtonFill(
-        Color(0xFFFFE07A),
-        Color(0xFFF5B400),
-        Color(0xFFC98A00),
-      );
-    }
+    if (level <= widget.highestCompleted) return _goldCoinFill;
     if (level == widget.currentLevel) {
       return const ButtonFill(
         Color(0xFFC79BFF),
@@ -926,7 +1067,12 @@ class _GameLevelMapState extends State<GameLevelMap>
                   ],
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.asset(widget.characterThumb!, fit: BoxFit.cover),
+                child: Image.asset(
+                  widget.characterThumb!,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+                ),
               ),
               if (onLeft) pointer,
             ],
@@ -1068,13 +1214,18 @@ class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.of(context).disableAnimations) return widget.child;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Transform.translate(
-        offset: Offset(0, -6 * Curves.easeInOut.transform(_controller.value)),
-        child: child,
+    // The outer boundary keeps the endless bounce from repainting the rest
+    // of the map each frame; the inner one caches the chest's picture, so
+    // each frame only moves it.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, -6 * Curves.easeInOut.transform(_controller.value)),
+          child: child,
+        ),
+        child: RepaintBoundary(child: widget.child),
       ),
-      child: widget.child,
     );
   }
 }

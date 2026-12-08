@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Scatters [photos] (small polaroid cards, e.g. [MiniPhotoCard]) around
 /// the centre of its bounds with fixed, hand-tuned offsets and rotations —

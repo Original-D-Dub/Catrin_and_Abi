@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_sizes.dart';
 import '../../core/localization/app_localizations.dart';
@@ -61,6 +61,10 @@ class CollectionScreen extends StatelessWidget {
   /// Heading in the header bar (already translated).
   final String title;
 
+  /// Longer heading (e.g. "Animals Collection"), shown instead of [title]
+  /// when it fits on one line in the header bar (already translated).
+  final String? fullTitle;
+
   /// Label for the collected count in the header bar (already translated).
   final String countLabel;
 
@@ -80,16 +84,38 @@ class CollectionScreen extends StatelessWidget {
   /// Colour of item names and placeholders.
   static const Color _ink = Color(0xFF002D97);
 
+  static const TextStyle _titleStyle = TextStyle(
+    fontFamily: 'Quicksand',
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    color: Colors.white,
+  );
+
   const CollectionScreen({
     super.key,
     this.locale = 'en',
     required this.title,
+    this.fullTitle,
     required this.countLabel,
     required this.items,
     this.loading = false,
     this.onPlayAgain,
     this.overlayGradient,
   });
+
+  /// Whether [text] fits on one line within [maxWidth] in the title style,
+  /// at the device's text scale.
+  static bool _fits(BuildContext context, String text, double maxWidth) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _titleStyle),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final fits = painter.width <= maxWidth;
+    painter.dispose();
+    return fits;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,16 +133,18 @@ class CollectionScreen extends StatelessWidget {
                 scoreLabel: countLabel,
                 scoreValue: '$collectedCount',
                 showLevel: false,
-                centerContent: Center(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'Quicksand',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                centerContent: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final full = fullTitle;
+                    final text =
+                        full != null &&
+                            _fits(context, full, constraints.maxWidth)
+                        ? full
+                        : title;
+                    return Center(
+                      child: Text(text, style: _titleStyle, maxLines: 1),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 8),

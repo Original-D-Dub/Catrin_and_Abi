@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catrin_abi_bsl/features/bsl_number_builder/screens/bsl_number_builder_screen.dart';
 import 'package:catrin_abi_bsl/features/bsl_number_builder/widgets/belt_item.dart';

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rive/rive.dart';
 
@@ -119,10 +119,17 @@ class _CharacterIdScreenState extends State<CharacterIdScreen> {
                                 scoreValue: '${provider.score}',
                                 levelNumber: provider.currentLevel.number,
                                 centerContent: provider.isSpeedRound
-                                    ? GameTimerDisplay(
-                                        formattedTime: _formatTime(
-                                          provider.remainingSeconds,
-                                        ),
+                                    // Ticks from [secondsLeft] alone, so
+                                    // the rest of the screen doesn't
+                                    // rebuild every second.
+                                    ? ValueListenableBuilder<int>(
+                                        valueListenable: provider.secondsLeft,
+                                        builder: (context, seconds, _) =>
+                                            GameTimerDisplay(
+                                              formattedTime: _formatTime(
+                                                seconds,
+                                              ),
+                                            ),
                                       )
                                     : Center(
                                         child: Text(

@@ -48,6 +48,7 @@ dependencies:
 
   # Keychain/Keystore-backed storage for the Supabase auth session
   flutter_secure_storage: ^11.1.1
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:
@@ -136,6 +137,8 @@ flutter:
     - assets/games/zoo/videos/
     - assets/games/zoo/photos/
     - assets/images/characters/
+    # Success screen trophies (SuccessTrophyAnimation)
+    - assets/images/success/
     - assets/games/till/
     - assets/games/till/signs/
 
@@ -190,6 +193,8 @@ flutter:
 
     # Number Race map
     - assets/images/number_race/
+    # Number Race podium
+    - assets/games/number_race/
 
     # Word thumbnails for vowel words game (3-letter CVC words)
     - assets/images/word_thumbnails/a/
@@ -200,7 +205,6 @@ flutter:
 
     # Character Identification game data
     - assets/data/
-    - assets/images/character_parts/
     - assets/images/colours_BSL/
     - assets/images/clothes-svg/
     - assets/images/clothes_line_video/

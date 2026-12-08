@@ -1,7 +1,7 @@
 import 'package:catrin_abi_bsl/features/bubble_shooter/widgets/level_complete_modal.dart';
 import 'package:catrin_abi_bsl/features/sports_collection/models/sport_card.dart';
 import 'package:catrin_abi_bsl/shared/services/audio_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

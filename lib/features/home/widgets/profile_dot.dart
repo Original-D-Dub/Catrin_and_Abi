@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red notification dot shown over the home screen's profile icon while
 /// the player has earned badges they haven't seen on the profile screen

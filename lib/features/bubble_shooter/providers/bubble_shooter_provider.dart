@@ -1,7 +1,7 @@
 import 'dart:collection';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/audio_service.dart';
 import '../../../shared/services/game_stats_service.dart';
@@ -124,6 +124,19 @@ class BubbleShooterProvider extends ChangeNotifier {
   /// Notified every frame something moves, for the board painter.
   final _FrameNotifier _frame = _FrameNotifier();
   Listenable get frame => _frame;
+
+  /// Notified only when the hanging cluster looks different: bubbles added,
+  /// popped or dropped, the cluster sliding up or down, or the just-landed
+  /// bubble's wobble. The cluster painter listens to this instead of
+  /// [frame], so aiming and a shot in flight don't repaint every bubble on
+  /// the board.
+  final _FrameNotifier _cluster = _FrameNotifier();
+  Listenable get cluster => _cluster;
+
+  /// The speed round's whole seconds left, updated as the clock ticks down.
+  /// Only the header's timer listens, so the countdown doesn't rebuild the
+  /// whole screen every second.
+  final ValueNotifier<int> secondsLeft = ValueNotifier<int>(0);
 
   BubbleShooterLevel _level = BubbleShooterLevels.all.first;
   BubbleShooterLevel get currentLevel => _level;
@@ -299,7 +312,10 @@ class BubbleShooterProvider extends ChangeNotifier {
     if ((height - _boardHeight).abs() < 0.01) return;
     _boardHeight = height;
     // Mid-game, [tick] eases the cluster to its new target instead.
-    if (!_isPlaying) _gridTop = _targetGridTop;
+    if (!_isPlaying) {
+      _gridTop = _targetGridTop;
+      _cluster.ping();
+    }
   }
 
   void setLevel(int levelNumber) {
@@ -332,6 +348,7 @@ class BubbleShooterProvider extends ChangeNotifier {
     _popping.clear();
     _popups.clear();
     _timeRemaining = (_level.speedRoundSeconds ?? 0).toDouble();
+    secondsLeft.value = timeRemainingSeconds;
     _timeUp = false;
     _lastFired = null;
     _lastFiredRun = 0;
@@ -345,6 +362,7 @@ class BubbleShooterProvider extends ChangeNotifier {
     _next = introduced.length > 1 ? introduced[1] : _randomPresentColour();
     notifyListeners();
     _frame.ping();
+    _cluster.ping();
   }
 
   /// Starts play on the current level (rebuilding the cluster if replaying).
@@ -773,6 +791,7 @@ class BubbleShooterProvider extends ChangeNotifier {
     _topUpSpeedRows();
     _loaded = loaded;
     _next = loaded;
+    _cluster.ping();
   }
 
   /// A random colour still on the board (so every shot can make a match),
@@ -944,6 +963,7 @@ class BubbleShooterProvider extends ChangeNotifier {
     if (_showLevelSelect) return;
     dt = min(dt, 1 / 20); // Don't jump after a stall.
     var moved = false;
+    var clusterMoved = false;
 
     // Slide the cluster toward its target height. A speed round follows
     // its pops closely, and the pops and score labels ride along with it.
@@ -961,6 +981,7 @@ class BubbleShooterProvider extends ChangeNotifier {
         }
       }
       moved = true;
+      clusterMoved = true;
     }
 
     if (_flying != null) {
@@ -995,9 +1016,14 @@ class BubbleShooterProvider extends ChangeNotifier {
         _timeUp = true;
         _aimAngle = null;
       }
-      if (timeRemainingSeconds != before) notifyListeners();
+      if (timeRemainingSeconds != before) {
+        secondsLeft.value = timeRemainingSeconds;
+      }
     }
 
+    // The just-landed bubble wobbles for its first 0.4s (plus a frame or
+    // two to settle back to its resting size).
+    if (_sinceLanding < 0.5) clusterMoved = true;
     _sinceLanding += dt;
     moved = moved ||
         _falling.isNotEmpty ||
@@ -1013,6 +1039,7 @@ class BubbleShooterProvider extends ChangeNotifier {
     }
 
     if (moved) _frame.ping();
+    if (clusterMoved) _cluster.ping();
   }
 
   void _advanceShot(double dt) {
@@ -1073,6 +1100,7 @@ class BubbleShooterProvider extends ChangeNotifier {
       }
     }
     notifyListeners();
+    _cluster.ping();
   }
 
   GridCell _nearestAttachableCell(Offset pos) {
@@ -1188,6 +1216,8 @@ class BubbleShooterProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _frame.dispose();
+    _cluster.dispose();
+    secondsLeft.dispose();
     super.dispose();
   }
 }

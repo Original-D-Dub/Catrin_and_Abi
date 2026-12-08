@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catrin_abi_bsl/features/bubble_shooter/models/bubble_shooter_models.dart';
 import 'package:catrin_abi_bsl/features/bubble_shooter/providers/bubble_shooter_provider.dart';
@@ -1022,10 +1022,14 @@ void main() {
           width: 360,
           height: 585,
           child: CustomPaint(
-            painter: BubbleBoardPainter(provider: p, scale: 360 / 16),
+            painter: BubbleClusterPainter(provider: p, scale: 360 / 16),
             foregroundPainter: CannonBarrelPainter(
               provider: p,
               scale: 360 / 16,
+            ),
+            child: CustomPaint(
+              painter: BubbleBoardPainter(provider: p, scale: 360 / 16),
+              size: const Size(360, 585),
             ),
           ),
         ),

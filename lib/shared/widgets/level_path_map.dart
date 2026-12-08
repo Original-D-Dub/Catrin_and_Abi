@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -213,11 +213,11 @@ class _LevelNode extends StatelessWidget {
                   ? Icon(Icons.lock, color: Colors.white.withValues(alpha: 0.8), size: 32)
                   : Text(
                       '$level',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Quicksand',
                         fontSize: AppSizes.fontSizeHeading,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: levelTextColor(levelColor(level - 1)),
                       ),
                     ),
             ),

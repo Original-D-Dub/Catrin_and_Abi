@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/game_filters.dart';
@@ -71,7 +72,8 @@ class MultiplierLabel {
 
   /// 1.0 until the hold delay ends, then fades linearly to 0.
   double get opacity {
-    final fadeT = (ageMs - BubblePopProvider.multiplierLabelHoldMs) /
+    final fadeT =
+        (ageMs - BubblePopProvider.multiplierLabelHoldMs) /
         BubblePopProvider.multiplierLabelFadeMs;
     return (1 - fadeT).clamp(0.0, 1.0);
   }
@@ -138,7 +140,21 @@ class GameLevels {
     number: 4,
     name: 'bubble_pop.bsl.level4.name',
     letters: [
-      'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+      'i',
+      'j',
+      'k',
+      'l',
+      'm',
+      'n',
+      'o',
     ],
   );
 
@@ -147,8 +163,27 @@ class GameLevels {
     number: 5,
     name: 'bubble_pop.bsl.level5.name',
     letters: [
-      'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k',
-      'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u'
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+      'i',
+      'j',
+      'k',
+      'l',
+      'm',
+      'n',
+      'o',
+      'p',
+      'q',
+      'r',
+      's',
+      't',
+      'u',
     ],
   );
 
@@ -157,8 +192,32 @@ class GameLevels {
     number: 6,
     name: 'bubble_pop.bsl.level6.name',
     letters: [
-      'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-      'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+      'i',
+      'j',
+      'k',
+      'l',
+      'm',
+      'n',
+      'o',
+      'p',
+      'q',
+      'r',
+      's',
+      't',
+      'u',
+      'v',
+      'w',
+      'x',
+      'y',
+      'z',
     ],
   );
 
@@ -202,8 +261,25 @@ class GameLevels {
     number: 4,
     name: 'bubble_pop.iac.level4.name',
     letters: [
-      'a', 'b', 'c', 'ch', 'd', 'dd', 'e', 'f', 'ff', 'g', 'ng', 'h',
-      'i', 'j', 'l', 'll', 'm', 'n', 'o',
+      'a',
+      'b',
+      'c',
+      'ch',
+      'd',
+      'dd',
+      'e',
+      'f',
+      'ff',
+      'g',
+      'ng',
+      'h',
+      'i',
+      'j',
+      'l',
+      'll',
+      'm',
+      'n',
+      'o',
     ],
   );
 
@@ -212,9 +288,33 @@ class GameLevels {
     number: 5,
     name: 'bubble_pop.iac.level5.name',
     letters: [
-      'a', 'b', 'c', 'ch', 'd', 'dd', 'e', 'f', 'ff', 'g', 'ng', 'h',
-      'i', 'j', 'l', 'll', 'm', 'n', 'o', 'p', 'ph', 'r', 'rh', 's',
-      't', 'th', 'u',
+      'a',
+      'b',
+      'c',
+      'ch',
+      'd',
+      'dd',
+      'e',
+      'f',
+      'ff',
+      'g',
+      'ng',
+      'h',
+      'i',
+      'j',
+      'l',
+      'll',
+      'm',
+      'n',
+      'o',
+      'p',
+      'ph',
+      'r',
+      'rh',
+      's',
+      't',
+      'th',
+      'u',
     ],
   );
 
@@ -223,9 +323,35 @@ class GameLevels {
     number: 6,
     name: 'bubble_pop.iac.level6.name',
     letters: [
-      'a', 'b', 'c', 'ch', 'd', 'dd', 'e', 'f', 'ff', 'g', 'ng', 'h',
-      'i', 'j', 'l', 'll', 'm', 'n', 'o', 'p', 'ph', 'r', 'rh', 's',
-      't', 'th', 'u', 'w', 'y',
+      'a',
+      'b',
+      'c',
+      'ch',
+      'd',
+      'dd',
+      'e',
+      'f',
+      'ff',
+      'g',
+      'ng',
+      'h',
+      'i',
+      'j',
+      'l',
+      'll',
+      'm',
+      'n',
+      'o',
+      'p',
+      'ph',
+      'r',
+      'rh',
+      's',
+      't',
+      'th',
+      'u',
+      'w',
+      'y',
     ],
   );
 
@@ -267,14 +393,14 @@ class BubblePopProvider extends ChangeNotifier {
 
   /// Bubble colors for variety - using Catrin & Abi brand palette
   static const List<Color> bubbleColors = [
-    AppColors.accentRed,       // Red
-    AppColors.accentNavyBlue,  // Navy Blue
+    AppColors.accentRed, // Red
+    AppColors.accentNavyBlue, // Navy Blue
     AppColors.accentLimeGreen, // Lime Green
-    AppColors.accentOrange,    // Orange
-    AppColors.accentPurple,    // Purple
-    AppColors.abiPink,         // Rose Pink (Abi's color)
-    AppColors.catrinBlue,      // Sky Blue (Catrin's color)
-    AppColors.connectorGold,   // Mustard Gold
+    AppColors.accentOrange, // Orange
+    AppColors.accentPurple, // Purple
+    AppColors.abiPink, // Rose Pink (Abi's color)
+    AppColors.catrinBlue, // Sky Blue (Catrin's color)
+    AppColors.connectorGold, // Mustard Gold
   ];
 
   final Random _random = Random();
@@ -288,15 +414,15 @@ class BubblePopProvider extends ChangeNotifier {
     SignSystem signSystem = SignSystem.bsl,
     AgeGroup ageGroup = AgeGroup.all,
     int? initialLevelNumber,
-  })  : _signSystem = signSystem,
-        _speedScale = switch (ageGroup) {
-          AgeGroup.years1to3 => 0.5,
-          AgeGroup.years3to5 => 0.75,
-          _ => 1.0,
-        },
-        _currentLevel = initialLevelNumber != null
-            ? GameLevels.getLevel(initialLevelNumber, signSystem)
-            : GameLevels.forSignSystem(signSystem).first {
+  }) : _signSystem = signSystem,
+       _speedScale = switch (ageGroup) {
+         AgeGroup.years1to3 => 0.5,
+         AgeGroup.years3to5 => 0.75,
+         _ => 1.0,
+       },
+       _currentLevel = initialLevelNumber != null
+           ? GameLevels.getLevel(initialLevelNumber, signSystem)
+           : GameLevels.forSignSystem(signSystem).first {
     if (initialLevelNumber != null) prepareForIntro();
   }
 
@@ -328,9 +454,13 @@ class BubblePopProvider extends ChangeNotifier {
   bool _showLevelSelect = true;
   bool get showLevelSelect => _showLevelSelect;
 
-  /// Remaining time in seconds
-  int _timeRemaining = gameDurationSeconds;
-  int get timeRemaining => _timeRemaining;
+  /// Remaining time in seconds. Each second's tick updates only this
+  /// notifier, so just the timer display rebuilds; [notifyListeners] is
+  /// kept for when the game ends.
+  final ValueNotifier<int> secondsLeft = ValueNotifier(gameDurationSeconds);
+  int get timeRemaining => secondsLeft.value;
+  int get _timeRemaining => secondsLeft.value;
+  set _timeRemaining(int value) => secondsLeft.value = value;
 
   /// Current score
   int _score = 0;
@@ -355,8 +485,12 @@ class BubblePopProvider extends ChangeNotifier {
   /// Timer for countdown
   Timer? _countdownTimer;
 
-  /// Timer for game loop (bubble movement)
-  Timer? _gameLoopTimer;
+  /// Game loop (bubble movement), driven by the display's vsync so every
+  /// rendered frame gets exactly one position update.
+  Ticker? _gameLoopTicker;
+
+  /// Ticker time of the previous game-loop frame, for frame deltas.
+  Duration _lastTick = Duration.zero;
 
   /// Number of bubbles kept on screen at once.
   static const int _targetBubbleCount = 10;
@@ -463,8 +597,9 @@ class BubblePopProvider extends ChangeNotifier {
   /// to level select.
   Future<void> _refreshChampionModeUnlock() async {
     if (_isChampionModeUnlocked) return;
-    final best = await _statsService
-        .getPersonalBest('${_statsGameId}_$championModeUnlockLevel');
+    final best = await _statsService.getPersonalBest(
+      '${_statsGameId}_$championModeUnlockLevel',
+    );
     if (best != null && !_isChampionModeUnlocked) {
       _isChampionModeUnlocked = true;
       _championMode = !_championModeOffThisSession;
@@ -495,8 +630,9 @@ class BubblePopProvider extends ChangeNotifier {
   }
 
   /// Stats id for this sign system's Bubble Pop.
-  String get _statsGameId =>
-      _signSystem == SignSystem.iac ? GameIds.welshBubblePop : GameIds.bubblePop;
+  String get _statsGameId => _signSystem == SignSystem.iac
+      ? GameIds.welshBubblePop
+      : GameIds.bubblePop;
 
   /// Stats id for this sign system's Bubble Pop Champion Mode.
   String get _championStatsGameId => _signSystem == SignSystem.iac
@@ -521,6 +657,7 @@ class BubblePopProvider extends ChangeNotifier {
   void showLevelSelection() {
     _showLevelSelect = true;
     _isPlaying = false;
+    _stopGameLoop();
     _gameOver = false;
     _refreshChampionModeUnlock();
     notifyListeners();
@@ -544,6 +681,7 @@ class BubblePopProvider extends ChangeNotifier {
     _score = 0;
     _bubbles = [];
     _isPlaying = false;
+    _stopGameLoop();
     _gameOver = false;
     _lastResult = null;
     _tappedSequence = '';
@@ -587,7 +725,7 @@ class BubblePopProvider extends ChangeNotifier {
     _gameOver = true;
     _lastResult = null;
     _countdownTimer?.cancel();
-    _gameLoopTimer?.cancel();
+    _stopGameLoop();
     notifyListeners();
 
     onLevelComplete?.call(_score);
@@ -601,21 +739,25 @@ class BubblePopProvider extends ChangeNotifier {
     // under their own id (e.g. 'bubble_pop_champion_3') rather than mixed
     // into the normal per-level personal bests.
     final gameId = _championMode ? _championStatsGameId : _statsGameId;
-    final unlocksChampionMode = completed &&
+    final unlocksChampionMode =
+        completed &&
         !_championMode &&
         !_isChampionModeUnlocked &&
         _currentLevel.number == championModeUnlockLevel;
-    _statsService.recordGameResult(gameId, _score, level: _currentLevel.number).then((result) {
-      _lastResult = result;
-      if (unlocksChampionMode && !_isChampionModeUnlocked) {
-        _isChampionModeUnlocked = true;
-        _championMode = !_championModeOffThisSession;
-        _justUnlockedChampionMode = true;
-      }
-      notifyListeners();
-    }).catchError((e) {
-      debugPrint('recordGameResult error ($gameId): $e');
-    });
+    _statsService
+        .recordGameResult(gameId, _score, level: _currentLevel.number)
+        .then((result) {
+          _lastResult = result;
+          if (unlocksChampionMode && !_isChampionModeUnlocked) {
+            _isChampionModeUnlocked = true;
+            _championMode = !_championModeOffThisSession;
+            _justUnlockedChampionMode = true;
+          }
+          notifyListeners();
+        })
+        .catchError((e) {
+          debugPrint('recordGameResult error ($gameId): $e');
+        });
   }
 
   /// Most consecutive times the same target letter may be called.
@@ -665,10 +807,14 @@ class BubblePopProvider extends ChangeNotifier {
   /// call-out — the player reads the sign alone.
   void _selectNewTarget() {
     _targetLetter = _upcomingTargets.removeAt(0);
-    _upcomingTargets
-        .add(_randomNextTarget([_targetLetter, ..._upcomingTargets]));
+    _upcomingTargets.add(
+      _randomNextTarget([_targetLetter, ..._upcomingTargets]),
+    );
     if (_isPlaying && !_championMode) {
-      AudioService.playLetterMp3(_targetLetter, signSystem: _signSystem).ignore();
+      AudioService.playLetterMp3(
+        _targetLetter,
+        signSystem: _signSystem,
+      ).ignore();
     }
   }
 
@@ -765,12 +911,14 @@ class BubblePopProvider extends ChangeNotifier {
 
     // Never spawn the same letter three times in a row.
     if (_sameLetterSpawnRun >= _maxSameLetterSpawnRun) {
-      final withoutRepeat =
-          eligibleLetters.where((l) => l != _lastSpawnedLetter).toList();
+      final withoutRepeat = eligibleLetters
+          .where((l) => l != _lastSpawnedLetter)
+          .toList();
       if (withoutRepeat.isNotEmpty) eligibleLetters = withoutRepeat;
     }
 
-    final letter = forcedLetter ??
+    final letter =
+        forcedLetter ??
         (initialFill
             ? eligibleLetters[_random.nextInt(eligibleLetters.length)]
             : _pickWeightedLetter(eligibleLetters));
@@ -786,9 +934,11 @@ class BubblePopProvider extends ChangeNotifier {
       id: 'bubble_${_nextBubbleId++}',
       letter: letter,
       x: _random.nextDouble() * 0.8 + 0.1, // 10% to 90% of width
-      y: startY ??
+      y:
+          startY ??
           (spreadAcrossScreen
-              ? _random.nextDouble() * 1.3 // spread across the full play area
+              ? _random.nextDouble() *
+                    1.3 // spread across the full play area
               : 1.0 + _random.nextDouble() * 0.3), // Start below screen
       speedX: (_random.nextDouble() - 0.5) * 0.007, // Slight horizontal drift
       speedY: -0.003 - _random.nextDouble() * 0.004, // Float upward
@@ -858,8 +1008,9 @@ class BubblePopProvider extends ChangeNotifier {
       }
     }
 
-    final candidates =
-        eligibleLetters.where((l) => (weights[l] ?? 0) > 0).toList();
+    final candidates = eligibleLetters
+        .where((l) => (weights[l] ?? 0) > 0)
+        .toList();
     if (candidates.isEmpty) {
       return eligibleLetters[_random.nextInt(eligibleLetters.length)];
     }
@@ -878,27 +1029,56 @@ class BubblePopProvider extends ChangeNotifier {
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _timeRemaining--;
 
-      if (_timeRemaining <= 0) {
-        stopGame(completed: true);
-      } else {
-        notifyListeners();
-      }
+      if (_timeRemaining <= 0) stopGame(completed: true);
     });
   }
 
+  /// Ticks once per game-loop frame (~60 a second) after bubbles and
+  /// multiplier labels move, spawn or float away. Only the bubble layer
+  /// listens to it, so per-frame movement doesn't rebuild the rest of the
+  /// screen; [notifyListeners] is kept for changes everything else shows
+  /// (score, timer, target letter, game state).
+  final ValueNotifier<int> frame = ValueNotifier<int>(0);
+
   /// Starts the game loop for bubble movement.
+  ///
+  /// Uses a [Ticker] rather than a periodic [Timer]: a timer isn't in step
+  /// with the screen refresh (and fires irregularly on Android), so bubbles
+  /// would move twice in some frames and not at all in others — visible
+  /// as heavy judder, especially on 90/120 Hz tablets. Movement is scaled
+  /// by the real time since the last frame, so speed is the same at any
+  /// refresh rate.
   void _startGameLoop() {
-    _gameLoopTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+    _stopGameLoop();
+    _lastTick = Duration.zero;
+    _gameLoopTicker = Ticker((elapsed) {
       if (!_isPlaying) return;
 
-      _updateBubbles();
-      notifyListeners();
-    });
+      // Clamp so a stall (or returning from the background) doesn't make
+      // bubbles leap across the screen.
+      final dtMs = ((elapsed - _lastTick).inMicroseconds / 1000.0).clamp(
+        0.0,
+        50.0,
+      );
+      _lastTick = elapsed;
+      if (dtMs <= 0) return;
+
+      _updateBubbles(dtMs);
+      frame.value++;
+    }, debugLabel: 'BubblePopGameLoop')..start();
+  }
+
+  void _stopGameLoop() {
+    _gameLoopTicker?.dispose();
+    _gameLoopTicker = null;
   }
 
   /// Updates bubble positions and removes off-screen bubbles.
-  void _updateBubbles() {
-    final moveScale = _moveScale;
+  ///
+  /// [dtMs] is the time since the last frame. Bubble speeds are tuned per
+  /// 16 ms step, so movement is scaled by `dtMs / 16`.
+  void _updateBubbles(double dtMs) {
+    final moveScale = _moveScale * (dtMs / 16.0);
 
     // Update positions
     for (final bubble in _bubbles) {
@@ -919,17 +1099,18 @@ class BubblePopProvider extends ChangeNotifier {
     for (final label in _multiplierLabels) {
       label.x = (label.x + label.speedX * moveScale).clamp(0.05, 0.95);
       label.y += label.speedY * moveScale;
-      label.ageMs += 16;
+      label.ageMs += dtMs;
     }
     _multiplierLabels.removeWhere((l) => l.isFinished || l.y < -0.2);
 
     // Spawn replacement bubbles one at a time on a randomized cooldown so
     // they trickle in steadily instead of arriving together in a batch
     // whenever several bubbles happen to leave the screen at once.
-    _spawnCooldownMs -= 16;
+    _spawnCooldownMs -= dtMs;
     if (_bubbles.length < _targetBubbleCount && _spawnCooldownMs <= 0) {
       _spawnBubble();
-      _spawnCooldownMs = _minSpawnIntervalMs +
+      _spawnCooldownMs =
+          _minSpawnIntervalMs +
           _random.nextDouble() * (_maxSpawnIntervalMs - _minSpawnIntervalMs);
     }
   }
@@ -987,14 +1168,16 @@ class BubblePopProvider extends ChangeNotifier {
       _streak++;
       delta = championCorrectPoints * multiplier;
       if (multiplier > previousMultiplier) {
-        _multiplierLabels.add(MultiplierLabel(
-          id: 'multiplier_${bubble.id}',
-          multiplier: multiplier,
-          x: bubble.x,
-          y: bubble.y,
-          speedX: bubble.speedX,
-          speedY: bubble.speedY,
-        ));
+        _multiplierLabels.add(
+          MultiplierLabel(
+            id: 'multiplier_${bubble.id}',
+            multiplier: multiplier,
+            x: bubble.x,
+            y: bubble.y,
+            speedX: bubble.speedX,
+            speedY: bubble.speedY,
+          ),
+        );
       }
     } else {
       _streak = 0;
@@ -1047,7 +1230,9 @@ class BubblePopProvider extends ChangeNotifier {
   @override
   void dispose() {
     _countdownTimer?.cancel();
-    _gameLoopTimer?.cancel();
+    _stopGameLoop();
+    frame.dispose();
+    secondsLeft.dispose();
     super.dispose();
   }
 }

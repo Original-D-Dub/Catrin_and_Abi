@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A grocery item (an [image]) with a [PriceTag] tied by a string
 /// to its top right corner, trailing behind it as it rides the belt.

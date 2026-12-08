@@ -67,10 +67,6 @@ class AssetPaths {
   /// Abi default pose - friendly standing position
   static const String abiDefault = '$_characters/abi/abi_2025_001.png';
 
-  /// Abi with arms folded pose
-  static const String abiArmsFolded =
-      '$_characters/abi/abi_arms_folded_2025_small.png';
-
   // -------------------------
   // Characters - Catrin (Abi's older sister)
   // -------------------------

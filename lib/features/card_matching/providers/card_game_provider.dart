@@ -132,8 +132,9 @@ class CardGameProvider extends ChangeNotifier {
     if (_isChampionModeUnlocked || !bests.every((best) => best != null)) {
       return;
     }
-    final bannerSeen =
-        await _instructionsService.hasSeenInstructions(_championBannerSeenId);
+    final bannerSeen = await _instructionsService.hasSeenInstructions(
+      _championBannerSeenId,
+    );
     _isChampionModeUnlocked = true;
     _championMode = !_championModeOffThisSession;
     _justUnlockedChampionMode = !bannerSeen;
@@ -276,8 +277,10 @@ class CardGameProvider extends ChangeNotifier {
   ///
   /// [initialLevelNumber], when set, skips level-select and starts directly
   /// at that level — used when launched from the "Learn BSL trail".
-  CardGameProvider({SignSystem signSystem = SignSystem.bsl, int? initialLevelNumber})
-      : _signSystem = signSystem {
+  CardGameProvider({
+    SignSystem signSystem = SignSystem.bsl,
+    int? initialLevelNumber,
+  }) : _signSystem = signSystem {
     _initializeGame(GameLevel.forSignSystem(_signSystem).first);
     _refreshChampionModeUnlock();
     if (initialLevelNumber != null) {
@@ -485,12 +488,12 @@ class CardGameProvider extends ChangeNotifier {
             hints: _hintsUsed,
           )
           .then((result) {
-        _lastResult = result;
-        // This play may have been the last unplayed level — re-check the
-        // Champion Mode unlock.
-        _refreshChampionModeUnlock();
-        notifyListeners();
-      });
+            _lastResult = result;
+            // This play may have been the last unplayed level — re-check the
+            // Champion Mode unlock.
+            _refreshChampionModeUnlock();
+            notifyListeners();
+          });
     }
   }
 

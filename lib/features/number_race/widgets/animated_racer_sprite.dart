@@ -2,7 +2,7 @@ import 'package:flame/cache.dart' show Images;
 import 'package:flame/components.dart' show Sprite, SpriteAnimation, Vector2;
 import 'package:flame/sprite.dart' show SpriteAnimationTicker, SpriteSheet;
 import 'package:flame/widgets.dart' show Anchor, SpriteAnimationWidget;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/number_race_models.dart';
 

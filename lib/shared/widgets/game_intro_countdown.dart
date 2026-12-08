@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/constants/asset_paths.dart';
 import '../../core/constants/game_filters.dart' show SignSystem;

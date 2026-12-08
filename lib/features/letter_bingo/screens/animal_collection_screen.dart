@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/game_filters.dart';
@@ -84,6 +84,7 @@ class _AnimalCollectionScreenState extends State<AnimalCollectionScreen> {
     return CollectionScreen(
       locale: widget.locale,
       title: localizer('letter_bingo.animals_header'),
+      fullTitle: localizer('letter_bingo.animals_collection_title'),
       countLabel: localizer('letter_bingo.cards_label'),
       loading: loading,
       onPlayAgain: widget.onPlayAgain,

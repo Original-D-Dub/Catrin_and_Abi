@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -75,7 +75,7 @@ class CharacterThumb {
     return thumbs;
   }
 
-  /// "assets/images/characters/elsie_lois_thumb.png" → "Elsie".
+  /// "assets/images/characters/elsie-lois_thumb.png" → "Elsie-lois".
   static String nameFromPath(String path) {
     final fileName = path.split('/').last;
     final raw = fileName.split('_').first;

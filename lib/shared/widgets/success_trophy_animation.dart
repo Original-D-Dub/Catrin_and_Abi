@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The success screen's default centre animation: two layers of radial
 /// light beams turning in opposite directions around a central point, with
@@ -25,9 +25,9 @@ class SuccessTrophyAnimation extends StatefulWidget {
   final bool play;
 
   static const String englishTrophy =
-      'assets/audio/general/bsl-eu-trophy-level-10-bronze.png';
+      'assets/images/success/bsl-eu-trophy-level-10-bronze.png';
   static const String welshTrophy =
-      'assets/audio/general/bsl-cy-trophy-level-10-bronze.png';
+      'assets/images/success/bsl-cy-trophy-level-10-bronze.png';
 
   /// Time between the starts of two trophy pulses.
   static const Duration pulseInterval = Duration(seconds: 6);

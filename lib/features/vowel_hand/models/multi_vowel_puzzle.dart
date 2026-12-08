@@ -41,10 +41,10 @@ class MultiVowelPuzzle {
 
   /// Returns a new puzzle with [vowel] added to the guessed set.
   MultiVowelPuzzle withVowelGuessed(String vowel) => MultiVowelPuzzle._(
-        word: word,
-        vowelsInWord: vowelsInWord,
-        guessedVowels: {...guessedVowels, vowel.toLowerCase()},
-      );
+    word: word,
+    vowelsInWord: vowelsInWord,
+    guessedVowels: {...guessedVowels, vowel.toLowerCase()},
+  );
 
   /// True when every vowel in the word has been guessed.
   bool get isComplete => guessedVowels.containsAll(vowelsInWord);

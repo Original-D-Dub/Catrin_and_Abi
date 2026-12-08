@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A gold coin and the running coin total, with no background of its own
 /// (it sits in the game header's score box).

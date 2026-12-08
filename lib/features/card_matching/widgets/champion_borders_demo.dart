@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -39,10 +39,7 @@ class _ChampionBordersDemoState extends State<ChampionBordersDemo>
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _buildCard(
-              border,
-              SignLetterImage(letter: _letter),
-            ),
+            _buildCard(border, SignLetterImage(letter: _letter)),
             const SizedBox(width: AppSizes.spacingMedium),
             _buildCard(
               border,

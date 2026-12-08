@@ -24,11 +24,17 @@ class AuthProvider extends ChangeNotifier {
   static const String _hwbRedirect = 'catrinabi://login-callback';
   static const String _hwbScopes = 'email openid profile';
 
-  AuthProvider() {
+  /// The Supabase auth client. Defaults to the app's real one; tests pass
+  /// an offline fake so the app can be built without a Supabase backend.
+  /// There is no "skip sign-in" switch: the app always uses the real client.
+  final GoTrueClient _auth;
+
+  AuthProvider({GoTrueClient? auth})
+    : _auth = auth ?? Supabase.instance.client.auth {
     // Listen to auth state changes (sign-in, sign-out, token refresh).
     // Errors from the OAuth deep link (e.g. a failed Hwb link) arrive on the
     // same stream.
-    Supabase.instance.client.auth.onAuthStateChange.listen(
+    _auth.onAuthStateChange.listen(
       (data) {
         if (data.event == AuthChangeEvent.signedIn ||
             data.event == AuthChangeEvent.userUpdated) {
@@ -84,7 +90,7 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
     hwbRejectionMessage = 'auth.hwb_rejection_message';
-    await Supabase.instance.client.auth.signOut();
+    await _auth.signOut();
   }
 
   /// The account email plus any email on its linked identities. An
@@ -104,7 +110,7 @@ class AuthProvider extends ChangeNotifier {
         .any((d) => domain == d || domain.endsWith('.$d'));
   }
 
-  User? get currentUser => Supabase.instance.client.auth.currentUser;
+  User? get currentUser => _auth.currentUser;
   bool get isLoggedIn => currentUser != null;
   String? get userId => currentUser?.id;
 
@@ -119,7 +125,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String username,
   }) async {
-    final response = await Supabase.instance.client.auth.signUp(
+    final response = await _auth.signUp(
       email: email,
       password: password,
       data: {'username': username},
@@ -133,7 +139,7 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
-    final response = await Supabase.instance.client.auth.signInWithPassword(
+    final response = await _auth.signInWithPassword(
       email: email,
       password: password,
     );
@@ -144,7 +150,7 @@ class AuthProvider extends ChangeNotifier {
   /// Sign in anonymously — lets children play without an account.
   /// They can link an email later via [linkEmail].
   Future<AuthResponse> signInAnonymously() async {
-    final response = await Supabase.instance.client.auth.signInAnonymously();
+    final response = await _auth.signInAnonymously();
     notifyListeners();
     return response;
   }
@@ -156,7 +162,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String username,
   }) async {
-    final response = await Supabase.instance.client.auth.updateUser(
+    final response = await _auth.updateUser(
       UserAttributes(
         email: email,
         password: password,
@@ -186,7 +192,7 @@ class AuthProvider extends ChangeNotifier {
     _hwbFlowPending = true;
     try {
       if (currentUser?.isAnonymous ?? false) {
-        await Supabase.instance.client.auth.linkIdentity(
+        await _auth.linkIdentity(
           OAuthProvider.azure,
           redirectTo: _hwbRedirect,
           scopes: _hwbScopes,
@@ -203,7 +209,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> _startHwbSignIn() {
     _hwbFlowPending = true;
-    return Supabase.instance.client.auth.signInWithOAuth(
+    return _auth.signInWithOAuth(
       OAuthProvider.azure,
       redirectTo: _hwbRedirect,
       scopes: _hwbScopes,
@@ -213,7 +219,7 @@ class AuthProvider extends ChangeNotifier {
   /// Sends a 6-digit OTP to [email].
   /// Creates a new account if the email is not yet registered.
   Future<void> sendOtp(String email) async {
-    await Supabase.instance.client.auth.signInWithOtp(
+    await _auth.signInWithOtp(
       email: email,
       shouldCreateUser: true,
     );
@@ -224,7 +230,7 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String token,
   }) async {
-    final response = await Supabase.instance.client.auth.verifyOTP(
+    final response = await _auth.verifyOTP(
       email: email,
       token: token,
       type: OtpType.email,
@@ -235,11 +241,11 @@ class AuthProvider extends ChangeNotifier {
 
   /// Sends a password-reset email. Does not require the user to be signed in.
   Future<void> resetPassword(String email) async {
-    await Supabase.instance.client.auth.resetPasswordForEmail(email);
+    await _auth.resetPasswordForEmail(email);
   }
 
   Future<void> signOut() async {
-    await Supabase.instance.client.auth.signOut();
+    await _auth.signOut();
     notifyListeners();
   }
 
@@ -256,7 +262,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> deleteAccount() async {
     await Supabase.instance.client.rpc('delete_account');
     try {
-      await Supabase.instance.client.auth.signOut();
+      await _auth.signOut();
     } catch (_) {
       // The server session died with the account; signOut has already
       // cleared the local session, which is all that matters here.

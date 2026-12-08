@@ -3,7 +3,7 @@ import 'package:catrin_abi_bsl/features/zoo/models/enclosure_level_config.dart';
 import 'package:catrin_abi_bsl/features/zoo/providers/enclosure_walk_provider.dart';
 import 'package:catrin_abi_bsl/features/zoo/screens/enclosure_walk_screen.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

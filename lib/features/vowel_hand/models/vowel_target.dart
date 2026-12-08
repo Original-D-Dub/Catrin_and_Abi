@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/game_filters.dart';
 
@@ -53,7 +53,8 @@ class VowelTarget {
   /// flash both use this path, so they match.
   Path pathForSize(Size handSize) {
     final points = [
-      for (final p in outline) Offset(p.dx * handSize.width, p.dy * handSize.height),
+      for (final p in outline)
+        Offset(p.dx * handSize.width, p.dy * handSize.height),
     ];
 
     // The tip is the longest edge between consecutive points, ignoring the
@@ -72,15 +73,27 @@ class VowelTarget {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length; i++) {
       if (i - 1 == tip) {
-        _curveTo(path, points[i - 2], points[i - 1], points[i], points[i + 1],
-            _tipCurve);
+        _curveTo(
+          path,
+          points[i - 2],
+          points[i - 1],
+          points[i],
+          points[i + 1],
+          _tipCurve,
+        );
       } else {
         path.lineTo(points[i].dx, points[i].dy);
       }
     }
     // Rounded base: from the last point back round to the first.
-    _curveTo(path, points[points.length - 2], points.last, points.first,
-        points[1], _baseCurve);
+    _curveTo(
+      path,
+      points[points.length - 2],
+      points.last,
+      points.first,
+      points[1],
+      _baseCurve,
+    );
     return path..close();
   }
 
@@ -102,7 +115,8 @@ class VowelTarget {
     path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, b.dx, b.dy);
   }
 
-  static Offset _unit(Offset o) => o.distance == 0 ? Offset.zero : o / o.distance;
+  static Offset _unit(Offset o) =>
+      o.distance == 0 ? Offset.zero : o / o.distance;
 
   /// Checks if [touchPoint] (in hand-local coordinates) is within the
   /// fingertip outline for a hand displayed at [handSize].
@@ -128,12 +142,24 @@ class VowelHandConstants {
   /// (0-1) image coordinates. Traced from where the cuff's vertical ribbing
   /// ends; used to clip off the sleeve below it.
   static const List<Offset> cuffBottomEdge = [
-    Offset(0.115, 0.808), Offset(0.146, 0.819), Offset(0.170, 0.828),
-    Offset(0.194, 0.833), Offset(0.219, 0.838), Offset(0.243, 0.842),
-    Offset(0.267, 0.844), Offset(0.292, 0.847), Offset(0.316, 0.849),
-    Offset(0.340, 0.851), Offset(0.365, 0.852), Offset(0.389, 0.852),
-    Offset(0.413, 0.851), Offset(0.437, 0.850), Offset(0.462, 0.848),
-    Offset(0.486, 0.844), Offset(0.510, 0.838), Offset(0.535, 0.829),
+    Offset(0.115, 0.808),
+    Offset(0.146, 0.819),
+    Offset(0.170, 0.828),
+    Offset(0.194, 0.833),
+    Offset(0.219, 0.838),
+    Offset(0.243, 0.842),
+    Offset(0.267, 0.844),
+    Offset(0.292, 0.847),
+    Offset(0.316, 0.849),
+    Offset(0.340, 0.851),
+    Offset(0.365, 0.852),
+    Offset(0.389, 0.852),
+    Offset(0.413, 0.851),
+    Offset(0.437, 0.850),
+    Offset(0.462, 0.848),
+    Offset(0.486, 0.844),
+    Offset(0.510, 0.838),
+    Offset(0.535, 0.829),
     Offset(0.559, 0.820),
   ];
 
@@ -173,19 +199,44 @@ class VowelHandConstants {
       id: 1,
       vowel: 'a',
       outline: [
-        Offset(0.074, 0.34), Offset(0.077, 0.331), Offset(0.08, 0.323),
-        Offset(0.082, 0.315), Offset(0.083, 0.307), Offset(0.085, 0.299),
-        Offset(0.086, 0.291), Offset(0.084, 0.283), Offset(0.085, 0.275),
-        Offset(0.083, 0.267), Offset(0.083, 0.259), Offset(0.082, 0.251),
-        Offset(0.079, 0.243), Offset(0.076, 0.235), Offset(0.076, 0.227),
-        Offset(0.079, 0.218), Offset(0.084, 0.21), Offset(0.094, 0.201),
-        Offset(0.114, 0.192), Offset(0.163, 0.189), Offset(0.184, 0.196),
-        Offset(0.195, 0.204), Offset(0.204, 0.211), Offset(0.212, 0.219),
-        Offset(0.217, 0.227), Offset(0.22, 0.234), Offset(0.222, 0.242),
-        Offset(0.224, 0.25), Offset(0.226, 0.258), Offset(0.229, 0.266),
-        Offset(0.23, 0.274), Offset(0.231, 0.282), Offset(0.232, 0.29),
-        Offset(0.234, 0.298), Offset(0.234, 0.306), Offset(0.233, 0.314),
-        Offset(0.234, 0.322), Offset(0.233, 0.33),
+        Offset(0.074, 0.34),
+        Offset(0.077, 0.331),
+        Offset(0.08, 0.323),
+        Offset(0.082, 0.315),
+        Offset(0.083, 0.307),
+        Offset(0.085, 0.299),
+        Offset(0.086, 0.291),
+        Offset(0.084, 0.283),
+        Offset(0.085, 0.275),
+        Offset(0.083, 0.267),
+        Offset(0.083, 0.259),
+        Offset(0.082, 0.251),
+        Offset(0.079, 0.243),
+        Offset(0.076, 0.235),
+        Offset(0.076, 0.227),
+        Offset(0.079, 0.218),
+        Offset(0.084, 0.21),
+        Offset(0.094, 0.201),
+        Offset(0.114, 0.192),
+        Offset(0.163, 0.189),
+        Offset(0.184, 0.196),
+        Offset(0.195, 0.204),
+        Offset(0.204, 0.211),
+        Offset(0.212, 0.219),
+        Offset(0.217, 0.227),
+        Offset(0.22, 0.234),
+        Offset(0.222, 0.242),
+        Offset(0.224, 0.25),
+        Offset(0.226, 0.258),
+        Offset(0.229, 0.266),
+        Offset(0.23, 0.274),
+        Offset(0.231, 0.282),
+        Offset(0.232, 0.29),
+        Offset(0.234, 0.298),
+        Offset(0.234, 0.306),
+        Offset(0.233, 0.314),
+        Offset(0.234, 0.322),
+        Offset(0.233, 0.33),
       ],
     ),
     // Index finger tip - 'e'
@@ -193,19 +244,45 @@ class VowelHandConstants {
       id: 2,
       vowel: 'e',
       outline: [
-        Offset(0.389, 0.15), Offset(0.393, 0.142), Offset(0.398, 0.135),
-        Offset(0.403, 0.128), Offset(0.408, 0.121), Offset(0.413, 0.113),
-        Offset(0.417, 0.106), Offset(0.422, 0.098), Offset(0.427, 0.091),
-        Offset(0.432, 0.084), Offset(0.436, 0.077), Offset(0.442, 0.069),
-        Offset(0.447, 0.062), Offset(0.453, 0.055), Offset(0.461, 0.049),
-        Offset(0.468, 0.042), Offset(0.478, 0.036), Offset(0.487, 0.03),
-        Offset(0.498, 0.024), Offset(0.518, 0.02), Offset(0.554, 0.035),
-        Offset(0.557, 0.044), Offset(0.557, 0.052), Offset(0.558, 0.061),
-        Offset(0.558, 0.069), Offset(0.558, 0.078), Offset(0.556, 0.086),
-        Offset(0.555, 0.094), Offset(0.552, 0.102), Offset(0.548, 0.109),
-        Offset(0.545, 0.117), Offset(0.54, 0.124), Offset(0.537, 0.132),
-        Offset(0.533, 0.14), Offset(0.529, 0.147), Offset(0.525, 0.155),
-        Offset(0.521, 0.162), Offset(0.518, 0.17), Offset(0.514, 0.177),
+        Offset(0.389, 0.15),
+        Offset(0.393, 0.142),
+        Offset(0.398, 0.135),
+        Offset(0.403, 0.128),
+        Offset(0.408, 0.121),
+        Offset(0.413, 0.113),
+        Offset(0.417, 0.106),
+        Offset(0.422, 0.098),
+        Offset(0.427, 0.091),
+        Offset(0.432, 0.084),
+        Offset(0.436, 0.077),
+        Offset(0.442, 0.069),
+        Offset(0.447, 0.062),
+        Offset(0.453, 0.055),
+        Offset(0.461, 0.049),
+        Offset(0.468, 0.042),
+        Offset(0.478, 0.036),
+        Offset(0.487, 0.03),
+        Offset(0.498, 0.024),
+        Offset(0.518, 0.02),
+        Offset(0.554, 0.035),
+        Offset(0.557, 0.044),
+        Offset(0.557, 0.052),
+        Offset(0.558, 0.061),
+        Offset(0.558, 0.069),
+        Offset(0.558, 0.078),
+        Offset(0.556, 0.086),
+        Offset(0.555, 0.094),
+        Offset(0.552, 0.102),
+        Offset(0.548, 0.109),
+        Offset(0.545, 0.117),
+        Offset(0.54, 0.124),
+        Offset(0.537, 0.132),
+        Offset(0.533, 0.14),
+        Offset(0.529, 0.147),
+        Offset(0.525, 0.155),
+        Offset(0.521, 0.162),
+        Offset(0.518, 0.17),
+        Offset(0.514, 0.177),
       ],
     ),
     // Middle finger tip - 'i'
@@ -213,19 +290,45 @@ class VowelHandConstants {
       id: 3,
       vowel: 'i',
       outline: [
-        Offset(0.577, 0.15), Offset(0.583, 0.143), Offset(0.588, 0.135),
-        Offset(0.593, 0.128), Offset(0.598, 0.121), Offset(0.602, 0.114),
-        Offset(0.608, 0.107), Offset(0.613, 0.1), Offset(0.618, 0.093),
-        Offset(0.625, 0.086), Offset(0.63, 0.079), Offset(0.634, 0.072),
-        Offset(0.639, 0.064), Offset(0.645, 0.057), Offset(0.651, 0.051),
-        Offset(0.658, 0.044), Offset(0.668, 0.039), Offset(0.678, 0.033),
-        Offset(0.69, 0.028), Offset(0.706, 0.025), Offset(0.765, 0.05),
-        Offset(0.766, 0.059), Offset(0.765, 0.068), Offset(0.763, 0.076),
-        Offset(0.761, 0.084), Offset(0.758, 0.092), Offset(0.754, 0.1),
-        Offset(0.75, 0.107), Offset(0.746, 0.114), Offset(0.742, 0.122),
-        Offset(0.737, 0.129), Offset(0.731, 0.136), Offset(0.726, 0.143),
-        Offset(0.721, 0.15), Offset(0.717, 0.158), Offset(0.712, 0.165),
-        Offset(0.707, 0.172), Offset(0.701, 0.179), Offset(0.697, 0.186),
+        Offset(0.577, 0.15),
+        Offset(0.583, 0.143),
+        Offset(0.588, 0.135),
+        Offset(0.593, 0.128),
+        Offset(0.598, 0.121),
+        Offset(0.602, 0.114),
+        Offset(0.608, 0.107),
+        Offset(0.613, 0.1),
+        Offset(0.618, 0.093),
+        Offset(0.625, 0.086),
+        Offset(0.63, 0.079),
+        Offset(0.634, 0.072),
+        Offset(0.639, 0.064),
+        Offset(0.645, 0.057),
+        Offset(0.651, 0.051),
+        Offset(0.658, 0.044),
+        Offset(0.668, 0.039),
+        Offset(0.678, 0.033),
+        Offset(0.69, 0.028),
+        Offset(0.706, 0.025),
+        Offset(0.765, 0.05),
+        Offset(0.766, 0.059),
+        Offset(0.765, 0.068),
+        Offset(0.763, 0.076),
+        Offset(0.761, 0.084),
+        Offset(0.758, 0.092),
+        Offset(0.754, 0.1),
+        Offset(0.75, 0.107),
+        Offset(0.746, 0.114),
+        Offset(0.742, 0.122),
+        Offset(0.737, 0.129),
+        Offset(0.731, 0.136),
+        Offset(0.726, 0.143),
+        Offset(0.721, 0.15),
+        Offset(0.717, 0.158),
+        Offset(0.712, 0.165),
+        Offset(0.707, 0.172),
+        Offset(0.701, 0.179),
+        Offset(0.697, 0.186),
       ],
     ),
     // Ring finger tip - 'o'
@@ -233,18 +336,42 @@ class VowelHandConstants {
       id: 4,
       vowel: 'o',
       outline: [
-        Offset(0.7, 0.226), Offset(0.706, 0.219), Offset(0.711, 0.212),
-        Offset(0.717, 0.205), Offset(0.723, 0.199), Offset(0.731, 0.193),
-        Offset(0.737, 0.186), Offset(0.743, 0.179), Offset(0.75, 0.173),
-        Offset(0.759, 0.167), Offset(0.765, 0.161), Offset(0.773, 0.155),
-        Offset(0.782, 0.149), Offset(0.788, 0.142), Offset(0.798, 0.137),
-        Offset(0.808, 0.132), Offset(0.819, 0.127), Offset(0.831, 0.123),
-        Offset(0.893, 0.142), Offset(0.894, 0.152), Offset(0.893, 0.16),
-        Offset(0.894, 0.17), Offset(0.89, 0.178), Offset(0.886, 0.185),
-        Offset(0.881, 0.192), Offset(0.877, 0.2), Offset(0.872, 0.207),
-        Offset(0.866, 0.214), Offset(0.861, 0.221), Offset(0.854, 0.227),
-        Offset(0.849, 0.234), Offset(0.842, 0.24), Offset(0.837, 0.248),
-        Offset(0.831, 0.254), Offset(0.825, 0.261), Offset(0.819, 0.268),
+        Offset(0.7, 0.226),
+        Offset(0.706, 0.219),
+        Offset(0.711, 0.212),
+        Offset(0.717, 0.205),
+        Offset(0.723, 0.199),
+        Offset(0.731, 0.193),
+        Offset(0.737, 0.186),
+        Offset(0.743, 0.179),
+        Offset(0.75, 0.173),
+        Offset(0.759, 0.167),
+        Offset(0.765, 0.161),
+        Offset(0.773, 0.155),
+        Offset(0.782, 0.149),
+        Offset(0.788, 0.142),
+        Offset(0.798, 0.137),
+        Offset(0.808, 0.132),
+        Offset(0.819, 0.127),
+        Offset(0.831, 0.123),
+        Offset(0.893, 0.142),
+        Offset(0.894, 0.152),
+        Offset(0.893, 0.16),
+        Offset(0.894, 0.17),
+        Offset(0.89, 0.178),
+        Offset(0.886, 0.185),
+        Offset(0.881, 0.192),
+        Offset(0.877, 0.2),
+        Offset(0.872, 0.207),
+        Offset(0.866, 0.214),
+        Offset(0.861, 0.221),
+        Offset(0.854, 0.227),
+        Offset(0.849, 0.234),
+        Offset(0.842, 0.24),
+        Offset(0.837, 0.248),
+        Offset(0.831, 0.254),
+        Offset(0.825, 0.261),
+        Offset(0.819, 0.268),
       ],
     ),
     // Little finger tip - 'u' (rightmost)
@@ -252,19 +379,44 @@ class VowelHandConstants {
       id: 5,
       vowel: 'u',
       outline: [
-        Offset(0.762, 0.391), Offset(0.771, 0.386), Offset(0.778, 0.379),
-        Offset(0.786, 0.373), Offset(0.794, 0.366), Offset(0.803, 0.36),
-        Offset(0.811, 0.355), Offset(0.82, 0.349), Offset(0.829, 0.344),
-        Offset(0.838, 0.339), Offset(0.846, 0.334), Offset(0.854, 0.326),
-        Offset(0.862, 0.321), Offset(0.872, 0.316), Offset(0.883, 0.315),
-        Offset(0.895, 0.316), Offset(0.909, 0.318), Offset(0.923, 0.322),
-        Offset(0.941, 0.331), Offset(0.959, 0.361), Offset(0.954, 0.373),
-        Offset(0.946, 0.378), Offset(0.937, 0.384), Offset(0.928, 0.389),
-        Offset(0.92, 0.395), Offset(0.912, 0.401), Offset(0.904, 0.409),
-        Offset(0.896, 0.415), Offset(0.889, 0.422), Offset(0.88, 0.428),
-        Offset(0.872, 0.434), Offset(0.863, 0.439), Offset(0.855, 0.445),
-        Offset(0.846, 0.451), Offset(0.838, 0.457), Offset(0.828, 0.461),
-        Offset(0.819, 0.466), Offset(0.81, 0.471),
+        Offset(0.762, 0.391),
+        Offset(0.771, 0.386),
+        Offset(0.778, 0.379),
+        Offset(0.786, 0.373),
+        Offset(0.794, 0.366),
+        Offset(0.803, 0.36),
+        Offset(0.811, 0.355),
+        Offset(0.82, 0.349),
+        Offset(0.829, 0.344),
+        Offset(0.838, 0.339),
+        Offset(0.846, 0.334),
+        Offset(0.854, 0.326),
+        Offset(0.862, 0.321),
+        Offset(0.872, 0.316),
+        Offset(0.883, 0.315),
+        Offset(0.895, 0.316),
+        Offset(0.909, 0.318),
+        Offset(0.923, 0.322),
+        Offset(0.941, 0.331),
+        Offset(0.959, 0.361),
+        Offset(0.954, 0.373),
+        Offset(0.946, 0.378),
+        Offset(0.937, 0.384),
+        Offset(0.928, 0.389),
+        Offset(0.92, 0.395),
+        Offset(0.912, 0.401),
+        Offset(0.904, 0.409),
+        Offset(0.896, 0.415),
+        Offset(0.889, 0.422),
+        Offset(0.88, 0.428),
+        Offset(0.872, 0.434),
+        Offset(0.863, 0.439),
+        Offset(0.855, 0.445),
+        Offset(0.846, 0.451),
+        Offset(0.838, 0.457),
+        Offset(0.828, 0.461),
+        Offset(0.819, 0.466),
+        Offset(0.81, 0.471),
       ],
     ),
   ];
@@ -282,32 +434,16 @@ class VowelHandConstants {
 /// Game levels for the BSL Vowels (vowel hand) game.
 enum VowelHandLevel {
   /// Level 1: Match the vowel shown to the correct fingertip
-  vowelMatch(
-    number: 1,
-    name: 'Vowel Match',
-    description: 'Tap the fingertips',
-  ),
+  vowelMatch(number: 1, name: 'Vowel Match', description: 'Tap the fingertips'),
 
   /// Level 2: Find the missing vowel in a CVC word
-  vowelWords(
-    number: 2,
-    name: 'Vowel Words',
-    description: 'Missing vowel',
-  ),
+  vowelWords(number: 2, name: 'Vowel Words', description: 'Missing vowel'),
 
   /// Level 3: Find the missing vowel in a CCVC word (e.g. fr_g)
-  ccvc(
-    number: 3,
-    name: 'CCVC Words',
-    description: 'Consonant cluster + vowel',
-  ),
+  ccvc(number: 3, name: 'CCVC Words', description: 'Consonant cluster + vowel'),
 
   /// Level 4: Find the missing vowel in a CVCC word (e.g. f_st)
-  cvcc(
-    number: 4,
-    name: 'CVCC Words',
-    description: 'Vowel + consonant cluster',
-  ),
+  cvcc(number: 4, name: 'CVCC Words', description: 'Vowel + consonant cluster'),
 
   /// Level 5: Find every vowel in a word — all vowels are blanked at once
   /// and must be revealed one vowel-character at a time.
@@ -327,20 +463,12 @@ enum VowelHandLevel {
 
   /// Ages 1–3, Level 1: a, e and i, each called twice in random order. The
   /// correct fingertip flashes red as a hint; no timer.
-  toddlerAei(
-    number: 1,
-    name: 'First Vowels',
-    description: 'a, e, i',
-  ),
+  toddlerAei(number: 1, name: 'First Vowels', description: 'a, e, i'),
 
   /// Ages 1–3, Level 2: all five fingertip vowels, each called twice, with
   /// the same red hint flash; no timer. Also the warm-up Level 1 for ages
   /// 3–5 and 5+.
-  toddlerVowels(
-    number: 2,
-    name: 'Five Vowels',
-    description: 'a, e, i, o, u',
-  ),
+  toddlerVowels(number: 2, name: 'Five Vowels', description: 'a, e, i, o, u'),
 
   /// Ages 1–3, Level 3: as Level 2, plus the w and y badges (called four
   /// times each) for IAC. BSL has no w/y, so it gets a shorter hint flash
@@ -353,11 +481,7 @@ enum VowelHandLevel {
 
   /// Ages 1–3, Level 4: 15 random calls from every vowel for the sign
   /// system (including w and y for IAC), with no hint flash; no timer.
-  toddlerAll(
-    number: 4,
-    name: 'All Vowels',
-    description: 'No hints',
-  ),
+  toddlerAll(number: 4, name: 'All Vowels', description: 'No hints'),
 
   /// Ages 1–3, Level 5: the same five words in the same order every game
   /// (the fixed list in `VowelHandProvider._toddlerFiveWords`), untimed and
@@ -382,11 +506,7 @@ enum VowelHandLevel {
   /// word) with words drawn at random from the word pools, untimed and
   /// ending after 10 words. A wrong guess can be retried, so every round
   /// ends on 10 points.
-  toddlerWords(
-    number: 7,
-    name: 'Small Words',
-    description: 'Missing vowel',
-  );
+  toddlerWords(number: 7, name: 'Small Words', description: 'Missing vowel');
 
   /// The level number — for the toddler levels this matches their position
   /// in the ages 1–3 level list, so it keys their translations and stats
@@ -429,8 +549,7 @@ enum VowelHandLevel {
   /// Whether this level plays a fixed word list — the same words every
   /// game ([toddlerFiveWords] in a fixed order, [toddlerTenWords] shuffled)
   /// — rather than drawing words at random from a pool.
-  bool get isFixedWords =>
-      this == toddlerFiveWords || this == toddlerTenWords;
+  bool get isFixedWords => this == toddlerFiveWords || this == toddlerTenWords;
 
   /// Whether this is the short-word (CVC) missing-vowel puzzle whose words
   /// are drawn from a pool (the local CVC list or Supabase).
@@ -503,13 +622,13 @@ enum VowelHandLevel {
     final allowed = switch (ageGroup) {
       AgeGroup.years3to5 => const {vowelMatch, vowelWords, ccvc, cvcc},
       AgeGroup.years5plus => const {
-          vowelMatch,
-          vowelWords,
-          ccvc,
-          cvcc,
-          vowelWordsMulti,
-          noMistakes,
-        },
+        vowelMatch,
+        vowelWords,
+        ccvc,
+        cvcc,
+        vowelWordsMulti,
+        noMistakes,
+      },
       _ => levels.toSet(),
     };
     return [

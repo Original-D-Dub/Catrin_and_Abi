@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/game_stats_service.dart';
 import '../models/maths_question.dart';
@@ -218,6 +218,11 @@ class BslMathsProvider extends ChangeNotifier {
   int _secondsRemaining = 0;
   int get secondsRemaining => _secondsRemaining;
 
+  /// [secondsRemaining], updated every second of the competition. Only the
+  /// header's timer listens, so the countdown doesn't rebuild the whole
+  /// screen every second (as a [notifyListeners] call would).
+  final ValueNotifier<int> secondsLeft = ValueNotifier<int>(0);
+
   /// Whether the current level is competition mode
   bool get isCompetitionLevel => _currentLevel.isCompetition;
 
@@ -383,8 +388,10 @@ class BslMathsProvider extends ChangeNotifier {
     // Start countdown timer for competition mode
     if (_currentLevel.isCompetition) {
       _secondsRemaining = competitionDurationSeconds;
+      secondsLeft.value = _secondsRemaining;
       _competitionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         _secondsRemaining--;
+        secondsLeft.value = _secondsRemaining;
         if (_secondsRemaining <= 0) {
           _competitionTimer?.cancel();
           _feedbackTimer?.cancel();
@@ -408,8 +415,8 @@ class BslMathsProvider extends ChangeNotifier {
                 }
                 notifyListeners();
               });
+          notifyListeners();
         }
-        notifyListeners();
       });
     }
 
@@ -564,6 +571,7 @@ class BslMathsProvider extends ChangeNotifier {
   void dispose() {
     _feedbackTimer?.cancel();
     _competitionTimer?.cancel();
+    secondsLeft.dispose();
     super.dispose();
   }
 }

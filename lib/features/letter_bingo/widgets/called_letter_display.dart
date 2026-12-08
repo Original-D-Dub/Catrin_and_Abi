@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
@@ -186,24 +186,32 @@ class _CalledLetterDisplayState extends State<CalledLetterDisplay> {
 
                 // "Find the letter" purple pill label
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 6,
-                  ),
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: AppColors.accentPurple,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Text(
-                    AppLocalizations(locale: widget.locale)(
-                      'letter_bingo.find_letter',
-                    ),
-                    style: const TextStyle(
-                      fontFamily: 'Quicksand',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FuzzTexture()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          AppLocalizations(locale: widget.locale)(
+                            'letter_bingo.find_letter',
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'Quicksand',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

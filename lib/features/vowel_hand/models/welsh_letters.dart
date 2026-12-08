@@ -2,12 +2,25 @@
 /// None of these contain a vowel character, so they never need to be
 /// checked against [welshVowels].
 const List<String> welshDigraphs = [
-  'ch', 'dd', 'ff', 'ng', 'll', 'ph', 'rh', 'th',
+  'ch',
+  'dd',
+  'ff',
+  'ng',
+  'll',
+  'ph',
+  'rh',
+  'th',
 ];
 
 /// Maps a circumflex ("to bach") vowel to its base vowel letter.
 const Map<String, String> _welshCircumflexVowels = {
-  'â': 'a', 'ê': 'e', 'î': 'i', 'ô': 'o', 'û': 'u', 'ŵ': 'w', 'ŷ': 'y',
+  'â': 'a',
+  'ê': 'e',
+  'î': 'i',
+  'ô': 'o',
+  'û': 'u',
+  'ŵ': 'w',
+  'ŷ': 'y',
 };
 
 /// The seven Welsh vowels.
@@ -48,8 +61,7 @@ List<WelshLetter> splitWelshLetters(String word) {
     }
     final lowerChar = lower[i];
     final base = _welshCircumflexVowels[lowerChar] ?? lowerChar;
-    letters.add(
-        WelshLetter(word[i], welshVowels.contains(base) ? base : null));
+    letters.add(WelshLetter(word[i], welshVowels.contains(base) ? base : null));
     i += 1;
   }
   return letters;

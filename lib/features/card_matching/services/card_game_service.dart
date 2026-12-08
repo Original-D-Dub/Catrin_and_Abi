@@ -40,23 +40,27 @@ class CardGameService {
       final color = level.getColorForLetter(letter);
 
       // Create sign card
-      cards.add(CardModel(
-        id: '${isIac ? 'welsh_sign' : 'bsl'}_$letter',
-        type: CardType.bslSign,
-        value: letter,
-        pairId: pairId,
-        pairColor: color,
-        imagePath: AssetPaths.signLetterPng(letter),
-      ));
+      cards.add(
+        CardModel(
+          id: '${isIac ? 'welsh_sign' : 'bsl'}_$letter',
+          type: CardType.bslSign,
+          value: letter,
+          pairId: pairId,
+          pairColor: color,
+          imagePath: AssetPaths.signLetterPng(letter),
+        ),
+      );
 
       // Create letter card
-      cards.add(CardModel(
-        id: '${isIac ? 'welsh_letter' : 'letter'}_$letter',
-        type: CardType.letter,
-        value: letter,
-        pairId: pairId,
-        pairColor: color,
-      ));
+      cards.add(
+        CardModel(
+          id: '${isIac ? 'welsh_letter' : 'letter'}_$letter',
+          type: CardType.letter,
+          value: letter,
+          pairId: pairId,
+          pairColor: color,
+        ),
+      );
     }
 
     // Shuffle the cards using Fisher-Yates algorithm
@@ -86,10 +90,7 @@ class CardGameService {
   ///
   /// [first] and [second] are the two cards to compare.
   /// Returns true if the cards match.
-  bool checkMatch({
-    required CardModel first,
-    required CardModel second,
-  }) {
+  bool checkMatch({required CardModel first, required CardModel second}) {
     return first.pairId == second.pairId;
   }
 
@@ -100,10 +101,7 @@ class CardGameService {
   /// [matchCount] is the current number of successful matches.
   /// [totalPairs] is the total number of pairs in the level.
   /// Returns true if the game is won.
-  bool checkWinCondition({
-    required int matchCount,
-    required int totalPairs,
-  }) {
+  bool checkWinCondition({required int matchCount, required int totalPairs}) {
     return matchCount >= totalPairs;
   }
 }

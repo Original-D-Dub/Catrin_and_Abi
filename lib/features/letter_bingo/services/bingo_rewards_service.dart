@@ -27,10 +27,15 @@ class BingoRewardsService {
     final bucket = _bucketFor(signSystem);
     final isIac = signSystem == SignSystem.iac;
     try {
-      final rows = await Supabase.instance.client
-          .from(_tableFor(signSystem))
-          .select(isIac ? 'id, name, image, letter' : 'id, name, image, bsl_bingo_letters(letter)')
-          as List<dynamic>;
+      final rows =
+          await Supabase.instance.client
+                  .from(_tableFor(signSystem))
+                  .select(
+                    isIac
+                        ? 'id, name, image, letter'
+                        : 'id, name, image, bsl_bingo_letters(letter)',
+                  )
+              as List<dynamic>;
 
       return rows
           .map((row) => _toAnimal(row as Map<String, dynamic>, bucket, isIac))
@@ -46,17 +51,21 @@ class BingoRewardsService {
     final letter = isIac
         ? row['letter'] as String?
         : (row['bsl_bingo_letters'] as Map<String, dynamic>?)?['letter']
-            as String?;
+              as String?;
     final name = row['name'] as String?;
     final id = row['id'] as String?;
-    if (id == null || letter == null || letter.isEmpty ||
-        name == null || name.isEmpty) {
+    if (id == null ||
+        letter == null ||
+        letter.isEmpty ||
+        name == null ||
+        name.isEmpty) {
       return null;
     }
 
     final imageFile = (row['image'] as String?)?.trim();
-    final fileName =
-        (imageFile == null || imageFile.isEmpty) ? _placeholderFile : imageFile;
+    final fileName = (imageFile == null || imageFile.isEmpty)
+        ? _placeholderFile
+        : imageFile;
 
     return Animal(
       id: id,

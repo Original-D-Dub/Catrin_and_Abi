@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/bubble_shooter_models.dart';
 import '../providers/bubble_shooter_provider.dart';
@@ -134,47 +134,27 @@ void paintShinyBubble(
   );
 }
 
-/// Paints the whole board: the ceiling the cluster hangs from, the cluster,
-/// pop sparkles, falling bubbles, the aim guide, the flying shot and the
-/// floating score labels. The loaded bubble isn't drawn — its colour is
-/// only shown by the BSL sign in the cannon, and it appears when fired.
+/// Paints the hanging part of the board: the ceiling bunting and the
+/// cluster of bubbles.
 ///
-/// Works in bubble units scaled by [scale] (pixels per unit), and repaints
-/// whenever [BubbleShooterProvider.frame] fires.
-class BubbleBoardPainter extends CustomPainter {
-  BubbleBoardPainter({required this.provider, required this.scale})
-    : super(repaint: provider.frame);
+/// Every bubble is costly to draw (blurred shadow plus three gradients), so
+/// this repaints only when [BubbleShooterProvider.cluster] fires — when the
+/// cluster changes, slides or wobbles — not every time the aim or a shot
+/// moves. Put it in its own [RepaintBoundary], under [BubbleBoardPainter].
+class BubbleClusterPainter extends CustomPainter {
+  BubbleClusterPainter({required this.provider, required this.scale})
+    : super(repaint: provider.cluster);
 
   final BubbleShooterProvider provider;
   final double scale;
-
-  static const List<Color> rainbow = [
-    Color(0xFFFF3B3B),
-    Color(0xFFFF8A00),
-    Color(0xFFFFD60A),
-    Color(0xFF2ECC40),
-    Color(0xFF2F7BFF),
-    Color(0xFF9B4DFF),
-  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(scale);
-
     _paintCeiling(canvas);
     _paintCluster(canvas);
-    _paintFalling(canvas);
-    _paintPops(canvas);
-    _paintAimGuide(canvas);
-
-    final shot = provider.flying;
-    if (shot != null) paintShinyBubble(canvas, shot.position, 1, shot.colour);
-
     canvas.restore();
-
-    // Text is laid out at real pixel sizes so it stays crisp.
-    _paintPopups(canvas);
   }
 
   /// A rope of rainbow bunting along the top of the cluster — visible once
@@ -200,7 +180,10 @@ class BubbleBoardPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         path,
-        Paint()..color = rainbow[i % rainbow.length].withValues(alpha: 0.9),
+        Paint()
+          ..color = BubbleBoardPainter
+              .rainbow[i % BubbleBoardPainter.rainbow.length]
+              .withValues(alpha: 0.9),
       );
     }
   }
@@ -214,6 +197,53 @@ class BubbleBoardPainter extends CustomPainter {
       final r = cell == landed ? wobble : 1.0;
       paintShinyBubble(canvas, provider.centreOf(cell), 0.98 * r, colour);
     });
+  }
+
+  @override
+  bool shouldRepaint(BubbleClusterPainter oldDelegate) =>
+      oldDelegate.provider != provider || oldDelegate.scale != scale;
+}
+
+/// Paints the moving parts of the board over the cluster: pop sparkles,
+/// falling bubbles, the aim guide, the flying shot and the floating score
+/// labels. The loaded bubble isn't drawn — its colour is only shown by the
+/// BSL sign in the cannon, and it appears when fired. The ceiling and
+/// cluster are drawn underneath by [BubbleClusterPainter].
+///
+/// Works in bubble units scaled by [scale] (pixels per unit), and repaints
+/// whenever [BubbleShooterProvider.frame] fires.
+class BubbleBoardPainter extends CustomPainter {
+  BubbleBoardPainter({required this.provider, required this.scale})
+    : super(repaint: provider.frame);
+
+  final BubbleShooterProvider provider;
+  final double scale;
+
+  static const List<Color> rainbow = [
+    Color(0xFFFF3B3B),
+    Color(0xFFFF8A00),
+    Color(0xFFFFD60A),
+    Color(0xFF2ECC40),
+    Color(0xFF2F7BFF),
+    Color(0xFF9B4DFF),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(scale);
+
+    _paintFalling(canvas);
+    _paintPops(canvas);
+    _paintAimGuide(canvas);
+
+    final shot = provider.flying;
+    if (shot != null) paintShinyBubble(canvas, shot.position, 1, shot.colour);
+
+    canvas.restore();
+
+    // Text is laid out at real pixel sizes so it stays crisp.
+    _paintPopups(canvas);
   }
 
   void _paintFalling(Canvas canvas) {

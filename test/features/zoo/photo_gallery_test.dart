@@ -1,5 +1,5 @@
 import 'package:catrin_abi_bsl/features/zoo/widgets/photo_gallery.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// ScatteredPhotoGallery lays every photo out (none dropped) at distinct

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brand color palette for the Catrin & Abi BSL app.
 ///
@@ -42,17 +42,19 @@ class AppColors {
 
   static const Color accentRed = Color(0xFFE53935);
   // Darkened from #FF6F00 (2.8:1 on white) to meet 3:1 on white and cream.
-  static const Color accentOrange = Color(0xFFEC6700);
-  static const Color accentYellow = Color(0xFFFDD835);
+  static const Color accentOrange = Color(0xFFF97412);
+  static const Color accentYellow = Color(0xFFEDC815);
   // Darkened from #7CB342 (2.5:1 on white) to meet 3:1 on white and cream.
   static const Color accentLimeGreen = Color(0xFF6C9C39);
   static const Color accentDarkGreen = Color(0xFF137100);
+  static const Color accentElectricBlue = Color(0xFF1009D6);
   static const Color accentNavyBlue = Color(0xFF1565C0);
+  static const Color accentTurquoise = Color(0xFF15AFE7);
   static const Color accentTeal = Color(0xFF00796B);
   // Magenta-pink: abiPink's hue moved 10° away from accentRed so 'w' and
   // 'a' are easier to tell apart (4.2:1 on white).
-  static const Color accentMagentaPink = Color(0xFFE91E84);
-  static const Color accentPurple = Color(0xFF8E24AA);
+  static const Color accentMagentaPink = Color(0xFFD108CD);
+  static const Color accentPurple = Color(0xFF9900CB);
   static const Color accentWhite = Color(0xFFFFFFFF);
 
   // -------------------------

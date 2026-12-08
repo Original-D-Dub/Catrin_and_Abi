@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/game_filters.dart';
 import '../models/card_model.dart';
+import 'card_images.dart';
 import 'game_card.dart';
 
 class CardGrid extends StatelessWidget {
@@ -22,6 +23,11 @@ class CardGrid extends StatelessWidget {
   /// (see [_bestFittingColumns]); if omitted, cards just fill the width.
   final double? availableHeight;
 
+  /// Called with the decode width the cards use (see
+  /// [cardImageCacheWidth]) each layout, so the caller can precache the
+  /// card images at that same size.
+  final ValueChanged<int>? onImageCacheWidth;
+
   const CardGrid({
     super.key,
     required this.cards,
@@ -31,6 +37,7 @@ class CardGrid extends StatelessWidget {
     this.locale = 'en',
     this.availableHeight,
     this.championMode = false,
+    this.onImageCacheWidth,
   });
 
   @override
@@ -38,7 +45,8 @@ class CardGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = MediaQuery.of(context).size.width;
-        final isTabletLandscape = screenWidth >= 768 &&
+        final isTabletLandscape =
+            screenWidth >= 768 &&
             MediaQuery.of(context).orientation == Orientation.landscape &&
             constraints.maxHeight.isFinite;
 
@@ -70,10 +78,12 @@ class CardGrid extends StatelessWidget {
               cards.length,
             );
           }
-          final cardWidth = (constraints.maxWidth -
+          final cardWidth =
+              (constraints.maxWidth -
                   (crossAxisCount - 1) * AppSizes.cardGridSpacing) /
               crossAxisCount;
-          final cardHeight = (constraints.maxHeight -
+          final cardHeight =
+              (constraints.maxHeight -
                   (targetRows - 1) * AppSizes.cardGridSpacing) /
               targetRows;
           childAspectRatio = cardWidth / cardHeight;
@@ -93,12 +103,24 @@ class CardGrid extends StatelessWidget {
           physics = const NeverScrollableScrollPhysics();
         }
 
+        // Each card's width: the grid's width shared between the columns.
+        final cardWidth =
+            ((gridWidth ?? constraints.maxWidth) -
+                (crossAxisCount - 1) * AppSizes.cardGridSpacing) /
+            crossAxisCount;
+        final cacheWidth = cardImageCacheWidth(
+          cardWidth,
+          MediaQuery.devicePixelRatioOf(context),
+        );
+        onImageCacheWidth?.call(cacheWidth);
+
         final cardWidgets = cards.map<Widget>((card) {
           return GameCard(
             card: card,
             onTap: () => onCardTap(card.id),
             signSystem: signSystem,
             championMode: championMode,
+            imageCacheWidth: cacheWidth,
           );
         }).toList();
 
@@ -130,7 +152,9 @@ class CardGrid extends StatelessWidget {
           children: cardWidgets,
         );
         if (gridWidth == null) return grid;
-        return Center(child: SizedBox(width: gridWidth, child: grid));
+        return Center(
+          child: SizedBox(width: gridWidth, child: grid),
+        );
       },
     );
   }
@@ -179,15 +203,16 @@ class CardGrid extends StatelessWidget {
 
     var bestColumns = preferredColumns;
     var bestCardWidth = 0.0;
-    for (var columns = preferredColumns;
-        columns <= preferredColumns + 3;
-        columns++) {
+    for (
+      var columns = preferredColumns;
+      columns <= preferredColumns + 3;
+      columns++
+    ) {
       final rows = (cardCount / columns).ceil();
       final widthFit =
-          (availableWidth - (columns - 1) * AppSizes.cardGridSpacing) /
-              columns;
-      final heightFit = (availableHeight -
-              (rows - 1) * AppSizes.cardGridSpacing) /
+          (availableWidth - (columns - 1) * AppSizes.cardGridSpacing) / columns;
+      final heightFit =
+          (availableHeight - (rows - 1) * AppSizes.cardGridSpacing) /
           rows *
           0.8; // matches childAspectRatio = 0.8
       final cardWidth = widthFit < heightFit ? widthFit : heightFit;
@@ -199,10 +224,11 @@ class CardGrid extends StatelessWidget {
 
     final fullWidthCard =
         (availableWidth - (bestColumns - 1) * AppSizes.cardGridSpacing) /
-            bestColumns;
+        bestColumns;
     if (bestCardWidth >= fullWidthCard) return (bestColumns, null);
     // Floored so rounding can't tip the grid a fraction of a pixel too tall.
-    final gridWidth = bestCardWidth.floorToDouble() * bestColumns +
+    final gridWidth =
+        bestCardWidth.floorToDouble() * bestColumns +
         (bestColumns - 1) * AppSizes.cardGridSpacing;
     return (bestColumns, gridWidth);
   }

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
@@ -51,15 +51,46 @@ class LevelSelectItem {
 const List<Color> kLevelSelectColors = [
   AppColors.abiPink,
   AppColors.accentNavyBlue,
+  AppColors.accentYellow,
   AppColors.accentDarkGreen,
   AppColors.accentOrange,
+  AppColors.accentTeal,
+  AppColors.accentMagentaPink,
+  AppColors.catrinBlue,
   AppColors.accentPurple,
+  AppColors.accentElectricBlue,
   AppColors.accentLimeGreen,
 ];
 
 /// Returns a colour from [kLevelSelectColors] for the given 0-based index.
 Color levelColor(int index) =>
     kLevelSelectColors[index % kLevelSelectColors.length];
+
+/// WCAG 2 AA contrast ratio for normal-size text.
+const double _kAaContrast = 4.5;
+
+/// Text colour for a label on a [background] level colour.
+///
+/// White when it meets WCAG AA (4.5:1) against [background]; otherwise
+/// whichever of white and [AppColors.bslPurpleOutline] contrasts more, so light
+/// tiles (e.g. yellow, sky blue) get dark text. Computed from the colour,
+/// so colours added to [kLevelSelectColors] are handled automatically.
+Color levelTextColor(Color background) {
+  final white = _contrast(Colors.white, background);
+  if (white >= _kAaContrast) return Colors.white;
+  return _contrast(AppColors.bslPurpleOutline, background) > white
+      ? AppColors.bslPurpleOutline
+      : Colors.white;
+}
+
+/// WCAG 2 contrast ratio between two opaque colours (1 to 21).
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /// Shows [text] centred on a single line (shrunk to fit if it's too wide),
 /// with a game's [ChampionRosette] as [badge] perched on its last letter:
@@ -423,6 +454,7 @@ class LevelSelectScreen extends StatelessWidget {
 
   Widget _buildButton(LevelSelectItem item, AppLocalizations localizer) {
     final color = item.isLocked ? AppColors.textSecondary : item.color;
+    final textColor = levelTextColor(color);
     final radius = BorderRadius.circular(AppSizes.borderRadiusMedium);
     final textureOffset = _textureOffsetFor(levels.indexOf(item));
     return ElevatedButton(
@@ -435,9 +467,9 @@ class LevelSelectScreen extends StatelessWidget {
       style: ElevatedButton.styleFrom(
         // The gradient fill is painted in backgroundBuilder instead.
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: textColor,
         disabledBackgroundColor: Colors.transparent,
-        disabledForegroundColor: Colors.white,
+        disabledForegroundColor: textColor,
         padding: const EdgeInsets.all(AppSizes.paddingMedium),
         shape: RoundedRectangleBorder(borderRadius: radius),
         elevation: item.isLocked ? 0 : 2,
@@ -486,7 +518,7 @@ class LevelSelectScreen extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Quicksand',
                 fontSize: AppSizes.fontSizeSmall,
-                color: Colors.white.withValues(alpha: 0.85),
+                color: textColor.withValues(alpha: 0.85),
               ),
               textAlign: TextAlign.center,
               maxLines: 2,

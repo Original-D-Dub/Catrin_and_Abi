@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/asset_paths.dart';
 import '../models/vowel_target.dart';
@@ -62,10 +62,7 @@ class PointyFingerCursor extends StatelessWidget {
         child: SizedBox(
           width: cursorWidth,
           height: cursorHeight,
-          child: Image.asset(
-            AssetPaths.vowelHandPointer,
-            fit: BoxFit.contain,
-          ),
+          child: Image.asset(AssetPaths.vowelHandPointer, fit: BoxFit.contain),
         ),
       ),
     );

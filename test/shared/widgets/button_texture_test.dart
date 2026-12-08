@@ -1,12 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catrin_abi_bsl/core/constants/app_colors.dart';
 import 'package:catrin_abi_bsl/shared/widgets/button.dart';
 
 void main() {
-  Finder byTypeName(String name) =>
-      find.byWidgetPredicate((w) => w.runtimeType.toString() == name);
-
   for (final (name, button, colours) in [
     (
       'PrimaryButton',
@@ -53,52 +50,28 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(body: Center(child: button)),
       ));
+      // One felt painter draws fill, texture and stitching, with the label
+      // as its child on top.
+      final feltFinder = find.byWidgetPredicate((w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_FeltPainter');
+      dynamic felt() => tester.widget<CustomPaint>(feltFinder).painter;
+
       // Let the texture asset load.
       await tester.runAsync(() async {
         for (var i = 0; i < 20; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
-          if (find
-              .descendant(
-                  of: byTypeName('FuzzTexture'),
-                  matching: find.byType(CustomPaint))
-              .evaluate()
-              .isNotEmpty) {
-            break;
-          }
+          if (felt().texture != null) break;
         }
       });
 
-      // One texture layer, over the fill, loaded.
-      final texture = byTypeName('FuzzTexture');
-      expect(texture, findsOneWidget);
-      expect(find.descendant(of: texture, matching: find.byType(CustomPaint)),
-          findsOneWidget,
-          reason: 'texture image loaded');
-
-      // Fill gradient, then texture, then stitching, then the label on top.
-      final stackFinder =
-          find.ancestor(of: texture, matching: find.byType(Stack)).first;
-      final children = tester.widget<Stack>(stackFinder).children;
-      expect(children, hasLength(4));
-      final fill = ((children[0] as Positioned).child as DecoratedBox)
-          .decoration as BoxDecoration;
-      final gradient = fill.gradient as LinearGradient;
+      expect(feltFinder, findsOneWidget);
+      expect(felt().texture, isNotNull, reason: 'texture image loaded');
+      final gradient = felt().gradient as LinearGradient;
       expect(gradient.colors, colours);
       expect(gradient.stops, [0.0, 0.1, 0.9, 1.0]);
-      expect(((children[1] as Positioned).child as ClipRRect).child,
-          isA<FuzzTexture>());
-      expect(
-        find.descendant(
-            of: find.byWidget(children[2]),
-            matching: find.byWidgetPredicate((w) =>
-                w is CustomPaint &&
-                w.painter.runtimeType.toString() == '_StitchPainter')),
-        findsOneWidget,
-      );
-      expect(find.descendant(of: texture, matching: find.text('Play')),
-          findsNothing);
-      expect(find.descendant(of: stackFinder, matching: find.text('Play')),
+      expect(find.descendant(of: feltFinder, matching: find.text('Play')),
           findsWidgets);
 
       // No border: nothing pads the button in for a stroke ring.

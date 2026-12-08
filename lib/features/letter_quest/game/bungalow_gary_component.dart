@@ -1,7 +1,7 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/sprite.dart';
-import 'package:flutter/material.dart' show VoidCallback;
+import 'package:material_ui/material_ui.dart' show VoidCallback;
 
 import '../models/bungalow_config.dart';
 import 'base_letter_quest_game.dart';

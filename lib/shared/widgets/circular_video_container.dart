@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../core/constants/app_colors.dart';
 import '../services/video_asset_service.dart';
+import 'yarn_frame.dart';
 
 /// A circular video player widget that auto-plays on creation and replays on tap.
 ///
@@ -138,14 +138,9 @@ class _CircularVideoContainerState extends State<CircularVideoContainer> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: _onTap,
-      child: Container(
-        width: widget.size,
-        height: widget.size,
-        padding: const EdgeInsets.all(2),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.headerBackgroundLight,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.headerBorderDark, width: 2),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.25),
@@ -154,13 +149,15 @@ class _CircularVideoContainerState extends State<CircularVideoContainer> {
             ),
           ],
         ),
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: Colors.black87,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.headerBorderDark, width: 2),
-          ),
+        child: YarnFrame(
+          width: widget.size,
+          height: widget.size,
+          circle: true,
+          // The play areas' yarn is thicker; the video ring keeps the
+          // original strand width.
+          thickness: 8,
+          color: Colors.black87,
+          clipChild: true,
           child: _buildContent(),
         ),
       ),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -98,7 +98,9 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
 
   /// Counts down a timed level, once its first item is ready.
   Timer? _clock;
-  int _secondsLeft = 0;
+  /// Seconds left on a timed level. Only the countdown pill listens, so
+  /// each second's tick doesn't rebuild the whole screen.
+  final ValueNotifier<int> _secondsLeft = ValueNotifier(0);
 
   final _sceneKey = GlobalKey();
   final _tillKey = GlobalKey();
@@ -126,7 +128,7 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
     _session++;
     _level = level;
     _levelComplete = false;
-    _secondsLeft = level.timeLimit?.inSeconds ?? 0;
+    _secondsLeft.value = level.timeLimit?.inSeconds ?? 0;
     _game = NumberBuilderGame(
       prices: level.pricesFrom(BslTillLayout.standard.values),
       tagStyle: level.tagStyle,
@@ -169,6 +171,7 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
   void dispose() {
     _stopTimers();
     _move.dispose();
+    _secondsLeft.dispose();
     super.dispose();
   }
 
@@ -176,8 +179,8 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
     if (_level?.timeLimit == null || _clock != null) return;
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _secondsLeft--);
-      if (_secondsLeft <= 0) _endLevel();
+      _secondsLeft.value--;
+      if (_secondsLeft.value <= 0) _endLevel();
     });
   }
 
@@ -469,7 +472,11 @@ class _BslNumberBuilderScreenState extends State<BslNumberBuilderScreen>
                         ),
                         if (_level!.timeLimit != null) ...[
                           const SizedBox(width: AppSizes.spacingSmall),
-                          _Countdown(secondsLeft: _secondsLeft),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _secondsLeft,
+                            builder: (context, seconds, _) =>
+                                _Countdown(secondsLeft: seconds),
+                          ),
                         ],
                       ],
                     ),

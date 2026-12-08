@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/game_filters.dart';
 import '../../../shared/services/audio_service.dart';
@@ -96,8 +96,15 @@ class VowelHandProvider extends ChangeNotifier {
   int get score => _score;
 
   /// Remaining time in seconds
-  int _remainingSeconds = VowelHandConstants.gameDurationSeconds;
-  int get remainingSeconds => _remainingSeconds;
+  /// Remaining time in seconds, as its own notifier: the per-second tick
+  /// only rebuilds the header's timer (via a ValueListenableBuilder), not
+  /// the whole screen.
+  final ValueNotifier<int> secondsLeft = ValueNotifier(
+    VowelHandConstants.gameDurationSeconds,
+  );
+  int get remainingSeconds => secondsLeft.value;
+  int get _remainingSeconds => secondsLeft.value;
+  set _remainingSeconds(int value) => secondsLeft.value = value;
 
   // -------------------------
   // Level 1: Vowel Match State
@@ -135,9 +142,9 @@ class VowelHandProvider extends ChangeNotifier {
   /// is made harder with a shorter flash instead.
   Duration get _hintDuration =>
       _selectedLevel == VowelHandLevel.toddlerChallenge &&
-              _signSystem == SignSystem.bsl
-          ? const Duration(milliseconds: 1000)
-          : const Duration(milliseconds: 3000);
+          _signSystem == SignSystem.bsl
+      ? const Duration(milliseconds: 1000)
+      : const Duration(milliseconds: 3000);
 
   /// Whether the IAC w/y badges are shown. Toddler Levels 1 & 2 never call
   /// w or y, so they leave the badges out.
@@ -163,13 +170,26 @@ class VowelHandProvider extends ChangeNotifier {
   /// The fixed word list for ages 1–3 Five Words — the same five words, in
   /// the same order, every game.
   static const List<String> _toddlerFiveWords = [
-    'bed', 'dog', 'cat', 'sun', 'pin',
+    'bed',
+    'dog',
+    'cat',
+    'sun',
+    'pin',
   ];
 
   /// The fixed word list for ages 1–3 Ten Words — the same ten words every
   /// game, shuffled into a new random order each game.
   static const List<String> _toddlerTenWords = [
-    'bed', 'dog', 'cat', 'sun', 'pin', 'pot', 'hen', 'hat', 'run', 'bin',
+    'bed',
+    'dog',
+    'cat',
+    'sun',
+    'pin',
+    'pot',
+    'hen',
+    'hat',
+    'run',
+    'bin',
   ];
 
   /// Every three-letter word with a picture in
@@ -177,16 +197,73 @@ class VowelHandProvider extends ChangeNotifier {
   /// (see [isPictureWordLevel]), in place of the CCVC words that level
   /// plays for older children.
   static const List<String> _pictureWords = [
-    'bag', 'bat', 'can', 'cap', 'cat', 'fan', 'hat', 'jam', 'man', 'map',
-    'mat', 'pan', 'tag', 'van', 'wag',
-    'bed', 'den', 'hen', 'jet', 'men', 'net', 'pen', 'pet', 'red', 'ten',
+    'bag',
+    'bat',
+    'can',
+    'cap',
+    'cat',
+    'fan',
+    'hat',
+    'jam',
+    'man',
+    'map',
+    'mat',
+    'pan',
+    'tag',
+    'van',
+    'wag',
+    'bed',
+    'den',
+    'hen',
+    'jet',
+    'men',
+    'net',
+    'pen',
+    'pet',
+    'red',
+    'ten',
     'wet',
-    'bib', 'big', 'bin', 'dig', 'fin', 'fit', 'hit', 'pig', 'pin', 'sit',
-    'tin', 'wig', 'win',
-    'box', 'dog', 'dot', 'fog', 'fox', 'got', 'hog', 'hop', 'hot', 'jog',
-    'log', 'lot', 'pot', 'top',
-    'bug', 'bun', 'bus', 'cup', 'cut', 'dug', 'fun', 'gun', 'hug', 'jug',
-    'mug', 'nut', 'run', 'sun',
+    'bib',
+    'big',
+    'bin',
+    'dig',
+    'fin',
+    'fit',
+    'hit',
+    'pig',
+    'pin',
+    'sit',
+    'tin',
+    'wig',
+    'win',
+    'box',
+    'dog',
+    'dot',
+    'fog',
+    'fox',
+    'got',
+    'hog',
+    'hop',
+    'hot',
+    'jog',
+    'log',
+    'lot',
+    'pot',
+    'top',
+    'bug',
+    'bun',
+    'bus',
+    'cup',
+    'cut',
+    'dug',
+    'fun',
+    'gun',
+    'hug',
+    'jug',
+    'mug',
+    'nut',
+    'run',
+    'sun',
   ];
 
   /// Whether this is ages 1–3 Level 8 — the [VowelHandLevel.ccvc] slot,
@@ -194,8 +271,7 @@ class VowelHandProvider extends ChangeNotifier {
   /// pictures) rather than CCVC words. Like the fixed-word levels, these
   /// are English words for both sign systems.
   bool get isPictureWordLevel =>
-      _selectedLevel == VowelHandLevel.ccvc &&
-      _ageGroup == AgeGroup.years1to3;
+      _selectedLevel == VowelHandLevel.ccvc && _ageGroup == AgeGroup.years1to3;
 
   /// Words still to come in the current game of a fixed-word level
   /// ([VowelHandLevel.isFixedWords]).
@@ -204,8 +280,8 @@ class VowelHandProvider extends ChangeNotifier {
   /// How many words the selected toddler word level plays before it ends.
   int get _toddlerWordRoundsForLevel => _selectedLevel.isFixedWords
       ? (_selectedLevel == VowelHandLevel.toddlerFiveWords
-          ? _toddlerFiveWords.length
-          : _toddlerTenWords.length)
+            ? _toddlerFiveWords.length
+            : _toddlerTenWords.length)
       : _toddlerWordRounds;
 
   // -------------------------
@@ -222,11 +298,43 @@ class VowelHandProvider extends ChangeNotifier {
 
   /// Word list shared with My Special Dog's multi-vowel word levels.
   static const List<String> _multiVowelWords = [
-    'Pero', 'Catrin', 'dog', 'Deaf', 'hearing', 'cochlear', 'implant',
-    'Abi', 'sign', 'story', 'listen', 'understand', 'ear', 'ding dong', 'beep',
-    'alarm', 'language', 'sister', 'sounds', 'special', 'amazing', 'doorbell',
-    'fire alarm', 'learn', 'communicate', 'play', 'fun', 'learnt', 'wake up',
-    'family', 'help', 'phone', 'together', 'fire exit', 'safe', 'safety', 'hearing dog',
+    'Pero',
+    'Catrin',
+    'dog',
+    'Deaf',
+    'hearing',
+    'cochlear',
+    'implant',
+    'Abi',
+    'sign',
+    'story',
+    'listen',
+    'understand',
+    'ear',
+    'ding dong',
+    'beep',
+    'alarm',
+    'language',
+    'sister',
+    'sounds',
+    'special',
+    'amazing',
+    'doorbell',
+    'fire alarm',
+    'learn',
+    'communicate',
+    'play',
+    'fun',
+    'learnt',
+    'wake up',
+    'family',
+    'help',
+    'phone',
+    'together',
+    'fire exit',
+    'safe',
+    'safety',
+    'hearing dog',
   ];
 
   /// Welsh translation of [_multiVowelWords], used for Levels 5 & 6 when
@@ -239,11 +347,43 @@ class VowelHandProvider extends ChangeNotifier {
   /// 'hwyl', 'ffôn' and 'ynghyd' had none and were swapped for 'clywed',
   /// 'difyr', 'galwad' and "gyda'i gilydd".
   static const List<String> _multiVowelWordsCY = [
-    'Pero', 'Catrin', 'ci', 'Byddar', 'clywed', 'cochlear', 'mewnblaniad',
-    'Abi', 'arwydd', 'stori', 'gwrando', 'deall', 'clust', 'ding dong', 'bib',
-    'larwm', 'iaith', 'chwaer', 'synau', 'arbennig', 'anhygoel', 'cloch drws',
-    'larwm tân', 'dysgu', 'cyfathrebu', 'chwarae', 'difyr', 'wedi dysgu', 'deffro',
-    'teulu', 'helpu', 'galwad', "gyda'i gilydd", 'allanfa dân', 'diogel', 'diogelwch', 'ci clyw',
+    'Pero',
+    'Catrin',
+    'ci',
+    'Byddar',
+    'clywed',
+    'cochlear',
+    'mewnblaniad',
+    'Abi',
+    'arwydd',
+    'stori',
+    'gwrando',
+    'deall',
+    'clust',
+    'ding dong',
+    'bib',
+    'larwm',
+    'iaith',
+    'chwaer',
+    'synau',
+    'arbennig',
+    'anhygoel',
+    'cloch drws',
+    'larwm tân',
+    'dysgu',
+    'cyfathrebu',
+    'chwarae',
+    'difyr',
+    'wedi dysgu',
+    'deffro',
+    'teulu',
+    'helpu',
+    'galwad',
+    "gyda'i gilydd",
+    'allanfa dân',
+    'diogel',
+    'diogelwch',
+    'ci clyw',
   ];
 
   /// Whether Levels 5 & 6 should draw from the Welsh word list — true for
@@ -333,13 +473,17 @@ class VowelHandProvider extends ChangeNotifier {
   // Pointer/Touch State
   // -------------------------
 
-  /// Current touch/pointer position (null when not touching)
-  Offset? _pointerPosition;
-  Offset? get pointerPosition => _pointerPosition;
+  /// Where the pointy-finger cursor is, in hand coordinates, or null when
+  /// it's hidden (it stays up 400ms after release). Its own notifier, so
+  /// dragging a finger only repaints the cursor — not the whole screen on
+  /// every touch move.
+  final ValueNotifier<Offset?> pointer = ValueNotifier(null);
 
-  /// Whether the pointer should be visible (stays visible 400ms after release)
-  bool _isPointerVisible = false;
-  bool get isPointerVisible => _isPointerVisible;
+  /// Current touch/pointer position (null when not touching).
+  Offset? get pointerPosition => pointer.value;
+
+  /// Whether the pointer should be visible.
+  bool get isPointerVisible => pointer.value != null;
 
   // -------------------------
   // Timers
@@ -383,8 +527,8 @@ class VowelHandProvider extends ChangeNotifier {
   VowelHandProvider({
     SignSystem signSystem = SignSystem.bsl,
     AgeGroup ageGroup = AgeGroup.all,
-  })  : _signSystem = signSystem,
-        _ageGroup = ageGroup {
+  }) : _signSystem = signSystem,
+       _ageGroup = ageGroup {
     if (_signSystem == SignSystem.iac) {
       _showLevelSelect = false;
     }
@@ -410,8 +554,7 @@ class VowelHandProvider extends ChangeNotifier {
 
     _showLevelSelect = true;
     _gameState = VowelHandGameState.ready;
-    _isPointerVisible = false;
-    _pointerPosition = null;
+    pointer.value = null;
     _isInputLocked = false;
     _awaitingNextWord = false;
     _guessedVowel = null;
@@ -443,8 +586,7 @@ class VowelHandProvider extends ChangeNotifier {
     _gameState = VowelHandGameState.ready;
     _score = 0;
     _remainingSeconds = VowelHandConstants.gameDurationSeconds;
-    _isPointerVisible = false;
-    _pointerPosition = null;
+    pointer.value = null;
     _hasScored = false;
     _showScoreAnimation = false;
     _isInputLocked = false;
@@ -470,7 +612,8 @@ class VowelHandProvider extends ChangeNotifier {
         // Local list: nothing to fetch.
       } else if (_selectedLevel.isShortWords && _signSystem == SignSystem.iac) {
         _loadRemoteWelshWords();
-      } else if (_selectedLevel == VowelHandLevel.ccvc && _signSystem == SignSystem.iac) {
+      } else if (_selectedLevel == VowelHandLevel.ccvc &&
+          _signSystem == SignSystem.iac) {
         _loadRemoteWelshWordsLevel3();
       } else if (_selectedLevel == VowelHandLevel.ccvc) {
         _loadRemoteWords('CCVC');
@@ -536,11 +679,9 @@ class VowelHandProvider extends ChangeNotifier {
   void _onTimerTick(Timer timer) {
     _remainingSeconds--;
 
-    if (_remainingSeconds <= 0) {
-      _endGame();
-    } else {
-      notifyListeners();
-    }
+    // Only the end of the game needs a full rebuild; each second is picked
+    // up from [secondsLeft] by the timer display alone.
+    if (_remainingSeconds <= 0) _endGame();
   }
 
   /// Ends the game and stops the timer.
@@ -551,8 +692,7 @@ class VowelHandProvider extends ChangeNotifier {
     _wrongAnswerTimer = null;
     _clearHint();
     _gameState = VowelHandGameState.finished;
-    _isPointerVisible = false;
-    _pointerPosition = null;
+    pointer.value = null;
     _isInputLocked = false;
     _awaitingNextWord = false;
     _lastResult = null;
@@ -560,24 +700,33 @@ class VowelHandProvider extends ChangeNotifier {
 
     onLevelComplete?.call(_score);
 
-    final gameId =
-        _signSystem == SignSystem.iac ? GameIds.welshVowels : GameIds.vowelHand;
+    final gameId = _signSystem == SignSystem.iac
+        ? GameIds.welshVowels
+        : GameIds.vowelHand;
     // Toddler levels reuse level numbers 1–3, so keep their stats separate
     // from the timed levels' personal bests.
     final resultFuture = _selectedLevel.isToddler
-        ? _statsService.recordGameResult('${gameId}_toddler', _score,
-            level: _selectedLevel.number)
+        ? _statsService.recordGameResult(
+            '${gameId}_toddler',
+            _score,
+            level: _selectedLevel.number,
+          )
         : _signSystem == SignSystem.iac
-            ? _statsService.recordGameResult(gameId, _score)
-            : _statsService.recordGameResult(gameId, _score,
-                level: _selectedLevel.number);
+        ? _statsService.recordGameResult(gameId, _score)
+        : _statsService.recordGameResult(
+            gameId,
+            _score,
+            level: _selectedLevel.number,
+          );
 
-    resultFuture.then((result) {
-      _lastResult = result;
-      notifyListeners();
-    }).catchError((e) {
-      debugPrint('recordGameResult error (vowelHand): $e');
-    });
+    resultFuture
+        .then((result) {
+          _lastResult = result;
+          notifyListeners();
+        })
+        .catchError((e) {
+          debugPrint('recordGameResult error (vowelHand): $e');
+        });
   }
 
   /// Resets the game to the ready state (within current level).
@@ -595,8 +744,7 @@ class VowelHandProvider extends ChangeNotifier {
     _gameState = VowelHandGameState.ready;
     _score = 0;
     _remainingSeconds = VowelHandConstants.gameDurationSeconds;
-    _isPointerVisible = false;
-    _pointerPosition = null;
+    pointer.value = null;
     _hasScored = false;
     _showScoreAnimation = false;
     _isInputLocked = false;
@@ -628,10 +776,7 @@ class VowelHandProvider extends ChangeNotifier {
     if (_gameState != VowelHandGameState.playing) return;
 
     _pointerHideTimer?.cancel();
-    _pointerPosition = position;
-    _isPointerVisible = true;
-
-    notifyListeners();
+    pointer.value = position;
   }
 
   /// Called when the user releases their touch.
@@ -639,10 +784,7 @@ class VowelHandProvider extends ChangeNotifier {
   /// Checks if the release position is within a vowel target.
   /// [position] is the final touch position.
   /// [handSize] is the current rendered size of the hand widget.
-  void onTouchEnd({
-    required Offset position,
-    required Size handSize,
-  }) {
+  void onTouchEnd({required Offset position, required Size handSize}) {
     // debugPrint('onTouchEnd called - position: $position, handSize: $handSize');
     if (_gameState != VowelHandGameState.playing) {
       debugPrint('Game not playing, ignoring touch end');
@@ -667,11 +809,7 @@ class VowelHandProvider extends ChangeNotifier {
     _pointerHideTimer?.cancel();
     _pointerHideTimer = Timer(
       const Duration(milliseconds: VowelHandConstants.pointerLingerDuration),
-      () {
-        _isPointerVisible = false;
-        _pointerPosition = null;
-        notifyListeners();
-      },
+      () => pointer.value = null,
     );
 
     // Reset scoring flag for next touch
@@ -683,10 +821,7 @@ class VowelHandProvider extends ChangeNotifier {
   // -------------------------
 
   /// Checks if the touch position hits the correct vowel target (Level 1).
-  void _checkHitVowelMode({
-    required Offset position,
-    required Size handSize,
-  }) {
+  void _checkHitVowelMode({required Offset position, required Size handSize}) {
     if (_hasScored) return;
 
     // IAC-only vowels (w, y) have no fingertip target — they're matched via
@@ -783,10 +918,7 @@ class VowelHandProvider extends ChangeNotifier {
   ///
   /// Unlike Level 1, this checks ALL 5 fingertips to determine which vowel
   /// was selected, then evaluates if it matches the word's missing vowel.
-  void _checkHitWordMode({
-    required Offset position,
-    required Size handSize,
-  }) {
+  void _checkHitWordMode({required Offset position, required Size handSize}) {
     if (_hasScored || _currentPuzzle == null || _awaitingNextWord) return;
 
     // Check all fingertips to find which one was tapped
@@ -903,7 +1035,9 @@ class VowelHandProvider extends ChangeNotifier {
     // Start 3-second timer to revert
     _wrongAnswerTimer?.cancel();
     _wrongAnswerTimer = Timer(
-      const Duration(milliseconds: WordPuzzleConstants.wrongAnswerDisplayDurationMs),
+      const Duration(
+        milliseconds: WordPuzzleConstants.wrongAnswerDisplayDurationMs,
+      ),
       () {
         _revertWrongAnswer();
         notifyListeners();
@@ -953,7 +1087,8 @@ class VowelHandProvider extends ChangeNotifier {
     if (_currentMultiPuzzle!.isComplete) {
       final word = _currentMultiPuzzle!.word;
       // Level 6: only count if the player made no mistakes on this word
-      final counts = _selectedLevel != VowelHandLevel.noMistakes ||
+      final counts =
+          _selectedLevel != VowelHandLevel.noMistakes ||
           !_hadMistakeOnCurrentWord;
       if (counts) {
         _completedWords.add(word);
@@ -977,8 +1112,7 @@ class VowelHandProvider extends ChangeNotifier {
           _endGame();
         } else {
           if (!_useWelshMultiVowelWords) {
-            AudioService.playMp3(
-                'vowel_hand/${word.replaceAll(' ', '_')}.mp3');
+            AudioService.playMp3('vowel_hand/${word.replaceAll(' ', '_')}.mp3');
           } else {
             AudioService.speak(word);
           }
@@ -1034,7 +1168,8 @@ class VowelHandProvider extends ChangeNotifier {
     _currentVowel = vowel;
     if (_gameState == VowelHandGameState.playing) {
       Future.delayed(const Duration(milliseconds: 600), () {
-        if (_gameState == VowelHandGameState.playing && _currentVowel == vowel) {
+        if (_gameState == VowelHandGameState.playing &&
+            _currentVowel == vowel) {
           AudioService.playLetterMp3(vowel, signSystem: _signSystem);
           if (_selectedLevel.hasHint) _flashHint();
         }
@@ -1078,12 +1213,16 @@ class VowelHandProvider extends ChangeNotifier {
         for (final v in const ['a', 'e', 'i']) v: 2
       else
         for (final v in fingertips)
-          v: _selectedLevel == VowelHandLevel.toddlerChallenge &&
+          v:
+              _selectedLevel == VowelHandLevel.toddlerChallenge &&
                   _signSystem == SignSystem.bsl
               ? 3
               : 2,
       if (_selectedLevel == VowelHandLevel.toddlerChallenge &&
-          _signSystem == SignSystem.iac) ...{'w': 4, 'y': 4},
+          _signSystem == SignSystem.iac) ...{
+        'w': 4,
+        'y': 4,
+      },
       if (isIacWarmUp) ...{'w': 2, 'y': 2},
     };
     final letters = [
@@ -1139,13 +1278,15 @@ class VowelHandProvider extends ChangeNotifier {
       return;
     }
     if (isPictureWordLevel) {
-      final available =
-          _pictureWords.where((w) => !_recentWords.contains(w)).toList();
+      final available = _pictureWords
+          .where((w) => !_recentWords.contains(w))
+          .toList();
       final candidates = available.isNotEmpty ? available : _pictureWords;
       // English words, so parsed with the English alphabet (w is never a
       // vowel) whatever the sign system.
-      _currentPuzzle =
-          WordPuzzle(word: candidates[_random.nextInt(candidates.length)]);
+      _currentPuzzle = WordPuzzle(
+        word: candidates[_random.nextInt(candidates.length)],
+      );
       _recentWords.add(_currentPuzzle!.word);
       if (_recentWords.length > WordPuzzleConstants.maxRecentWords) {
         _recentWords.removeAt(0);
@@ -1159,12 +1300,15 @@ class VowelHandProvider extends ChangeNotifier {
         _currentPuzzle = null;
         return;
       }
-      final available =
-          _remoteWords.where((w) => !_recentWords.contains(w)).toList();
+      final available = _remoteWords
+          .where((w) => !_recentWords.contains(w))
+          .toList();
       final candidates = available.isNotEmpty ? available : _remoteWords;
       final word = candidates[_random.nextInt(candidates.length)];
-      _currentPuzzle =
-          WordPuzzle(word: word, useWelshAlphabet: _signSystem == SignSystem.iac);
+      _currentPuzzle = WordPuzzle(
+        word: word,
+        useWelshAlphabet: _signSystem == SignSystem.iac,
+      );
     } else {
       _currentPuzzle = WordPuzzleConstants.getRandomPuzzle(
         random: _random,
@@ -1201,12 +1345,14 @@ class VowelHandProvider extends ChangeNotifier {
     _hadMistakeOnCurrentWord = false;
     final words = _multiVowelWordsForLocale;
     final available = words
-        .where((w) => !_completedWords.contains(w) &&
-            w != _currentMultiPuzzle?.word)
+        .where(
+          (w) => !_completedWords.contains(w) && w != _currentMultiPuzzle?.word,
+        )
         .toList();
     final candidates = available.isNotEmpty ? available : words;
-    _currentMultiPuzzle =
-        MultiVowelPuzzle.fromWord(candidates[_random.nextInt(candidates.length)]);
+    _currentMultiPuzzle = MultiVowelPuzzle.fromWord(
+      candidates[_random.nextInt(candidates.length)],
+    );
   }
 
   /// Fetches words for [pattern] from Supabase.
@@ -1215,8 +1361,9 @@ class VowelHandProvider extends ChangeNotifier {
   /// If the fetch completes after [startGame] and no puzzle is loaded yet,
   /// immediately selects the first puzzle.
   Future<void> _loadRemoteWords(String pattern) async {
-    final wordsWithAlts =
-        await _wordsService.fetchWordsWithAltsByPattern(pattern);
+    final wordsWithAlts = await _wordsService.fetchWordsWithAltsByPattern(
+      pattern,
+    );
     _altWordsByWord = wordsWithAlts;
     _remoteWords = wordsWithAlts.keys.toList();
     if (_currentPuzzle == null &&
@@ -1236,8 +1383,9 @@ class VowelHandProvider extends ChangeNotifier {
   /// If the fetch completes after [startGame] and no puzzle is loaded yet,
   /// immediately selects the first puzzle.
   Future<void> _loadRemoteWelshWords() async {
-    _remoteWords =
-        await _wordsService.fetchWelshWordsByPatterns(_iacLevel2Patterns);
+    _remoteWords = await _wordsService.fetchWelshWordsByPatterns(
+      _iacLevel2Patterns,
+    );
     if (_currentPuzzle == null &&
         _gameState != VowelHandGameState.finished &&
         _remoteWords.isNotEmpty) {
@@ -1254,8 +1402,9 @@ class VowelHandProvider extends ChangeNotifier {
   /// If the fetch completes after [startGame] and no puzzle is loaded yet,
   /// immediately selects the first puzzle.
   Future<void> _loadRemoteWelshWordsLevel3() async {
-    _remoteWords = await _wordsService
-        .fetchWelshWordsExcludingPatterns(_iacLevel2Patterns);
+    _remoteWords = await _wordsService.fetchWelshWordsExcludingPatterns(
+      _iacLevel2Patterns,
+    );
     if (_currentPuzzle == null &&
         _gameState != VowelHandGameState.finished &&
         _remoteWords.isNotEmpty) {
@@ -1285,6 +1434,8 @@ class VowelHandProvider extends ChangeNotifier {
     _scoreAnimationTimer?.cancel();
     _wrongAnswerTimer?.cancel();
     _hintTimer?.cancel();
+    secondsLeft.dispose();
+    pointer.dispose();
     super.dispose();
   }
 }

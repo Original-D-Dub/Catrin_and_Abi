@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show PointMode;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A strip of athletics track: BSL Sprint's track red, speckled with noise
 /// for a rubbery texture, with a white line along the bottom edge.

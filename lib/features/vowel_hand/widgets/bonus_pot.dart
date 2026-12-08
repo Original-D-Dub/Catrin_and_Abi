@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 
@@ -79,7 +79,10 @@ class _PotPainter extends CustomPainter {
     // Shadow under the pot.
     canvas.drawOval(
       Rect.fromCenter(
-          center: Offset(w / 2, h * 0.96), width: w * 0.8, height: h * 0.08),
+        center: Offset(w / 2, h * 0.96),
+        width: w * 0.8,
+        height: h * 0.08,
+      ),
       Paint()..color = Colors.black26,
     );
 
@@ -112,7 +115,10 @@ class _PotPainter extends CustomPainter {
 
     // Rim and the dark opening inside it.
     final rim = Rect.fromCenter(
-        center: Offset(w / 2, h * 0.14), width: w * 0.68, height: h * 0.18);
+      center: Offset(w / 2, h * 0.14),
+      width: w * 0.68,
+      height: h * 0.18,
+    );
     canvas.drawOval(rim, Paint()..color = gold);
     canvas.drawOval(
       rim,
@@ -152,12 +158,14 @@ class BonusWordFlight extends StatefulWidget {
 
 class _BonusWordFlightState extends State<BonusWordFlight>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..forward().whenComplete(() {
-      if (mounted) widget.onLanded();
-    });
+  late final AnimationController _controller =
+      AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1400),
+        )
+        ..forward().whenComplete(() {
+          if (mounted) widget.onLanded();
+        });
 
   /// Brief pop at the start, so the word is seen before it moves.
   static const double _popEnd = 0.2;

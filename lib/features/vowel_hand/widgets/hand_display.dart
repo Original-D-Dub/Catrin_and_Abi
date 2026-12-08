@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/asset_paths.dart';
 import '../models/vowel_target.dart';
@@ -23,10 +23,7 @@ class HandDisplay extends StatelessWidget {
   /// sleeve isn't drawn. Layout size is unchanged, so hit targets still align.
   final bool clipBelowCuff;
 
-  const HandDisplay({
-    super.key,
-    this.clipBelowCuff = false,
-  });
+  const HandDisplay({super.key, this.clipBelowCuff = false});
 
   @override
   Widget build(BuildContext context) {

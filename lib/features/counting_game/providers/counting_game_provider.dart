@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/game_stats_service.dart';
 
@@ -872,6 +872,11 @@ class CountingGameProvider extends ChangeNotifier {
   int _secondsRemaining = 0;
   int get secondsRemaining => _secondsRemaining;
 
+  /// [secondsRemaining], updated every second of a timed level. Only the
+  /// header's timer listens, so the countdown doesn't rebuild the whole
+  /// screen every second (as a [notifyListeners] call would).
+  final ValueNotifier<int> secondsLeft = ValueNotifier<int>(0);
+
   /// Called with the final score whenever a level ends (won or, for timed
   /// levels, timeUp) — set by the trail flow to gate node completion on
   /// [TrailNode.minScore]. Unused outside the trail.
@@ -912,8 +917,10 @@ class CountingGameProvider extends ChangeNotifier {
     if (colours.isTimed) {
       _rounds = [_generateRound()];
       _secondsRemaining = timedLevelDurationSeconds;
+      secondsLeft.value = _secondsRemaining;
       _timedLevelTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         _secondsRemaining--;
+        secondsLeft.value = _secondsRemaining;
         if (_secondsRemaining <= 0) {
           _timedLevelTimer?.cancel();
           _state = CountingGameState.timeUp;
@@ -933,7 +940,6 @@ class CountingGameProvider extends ChangeNotifier {
               });
           return;
         }
-        notifyListeners();
       });
     } else {
       _rounds = [];
@@ -951,6 +957,7 @@ class CountingGameProvider extends ChangeNotifier {
   @override
   void dispose() {
     _timedLevelTimer?.cancel();
+    secondsLeft.dispose();
     super.dispose();
   }
 

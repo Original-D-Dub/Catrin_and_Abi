@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Firework bursts over the multiplayer checking view, set off by the
 /// Winner button. Same look as the Bubble Shooter level-complete screen
